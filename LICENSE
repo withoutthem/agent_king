@@ -1,37 +1,63 @@
-AgentKing License (개인 사용 허용 · 상용 사용 금지)
+AgentKing License (개인 사용 무료 · 조직 도입은 허락 필요)
 
 Copyright (c) 2026 Junwoo Lee. All rights reserved.
 
 [한국어]
 
-1. 개인은 이 소프트웨어(앱 · 스킬 · 훅 · 문서 · 소스 코드)를 개인적이고
-   비상업적인 목적으로 무료로 쓰고, 복사하고, 고칠 수 있습니다.
-2. 비상업적 목적이라면 원본이나 고친 버전을 다른 사람과 나눌 수 있습니다.
+1. 개인 사용 — 무료
+   개인은 이 소프트웨어(앱 · 스킬 · 훅 · 문서 · 소스 코드)를 무료로 쓰고,
+   복사하고, 고칠 수 있습니다. 개인이 스스로 골라 회사 업무에 쓰는 것도
+   포함합니다(회사 컴퓨터에 직접 설치해 쓰는 것 포함).
+2. 비상업적 공유
+   원본이나 고친 버전을 비상업적 목적으로 다른 사람과 나눌 수 있습니다.
    이때 이 라이선스 전문을 함께 넣어야 합니다.
-3. 상용 사용은 저작권자의 서면 허락 없이는 금지합니다. 상용 사용이란 다음을
-   말합니다.
-   - 회사 · 단체의 업무에 쓰는 것
-   - 돈을 받는 서비스나 제품에 넣거나, 그 일부로 쓰는 것
-   - 이 소프트웨어나 고친 버전을 팔거나, 돈을 받고 나누는 것
-4. 상용 사용을 원하면 withoutthem@naver.com 으로 메일을 보내 주세요.
-5. 이 소프트웨어는 "있는 그대로" 제공합니다. 상품성, 특정 목적 적합성,
+3. 저작권자의 서면 허락이 필요한 것
+   가. 조직 도입 — 회사 · 단체가 조직으로서 이 소프트웨어를 도입하는 것.
+       - 회사 · 단체가 공식 도구로 정하거나, 직원 · 구성원에게 쓰도록
+         지시하는 것
+       - 사내 표준 도구나 개발 절차에 넣는 것
+       - 회사 · 단체가 여러 사람의 컴퓨터에 일괄 설치 · 배포하는 것
+         (사내 배포 시스템, 기본 설치 이미지 등)
+   나. 상업적 이용
+       - 돈을 받는 서비스나 제품에 넣거나, 그 일부로 쓰는 것
+       - 이 소프트웨어나 고친 버전을 팔거나, 돈을 받고 나누는 것
+4. 판단 기준
+   쓰기로 정한 것이 개인이면 1번(무료), 회사 · 단체면 3번(허락 필요)입니다.
+   같은 회사의 여러 사람이 각자 스스로 골라 쓰는 것은 개인 사용입니다.
+5. 3번에 해당하면 withoutthem@naver.com 으로 메일을 보내 주세요.
+6. 이 소프트웨어는 "있는 그대로" 제공합니다. 상품성, 특정 목적 적합성,
    권리 비침해를 포함한 어떤 보증도 하지 않습니다. 저작권자는 이 소프트웨어나
    그 사용으로 생긴 어떤 청구, 손해, 책임도 지지 않습니다.
 
 [English]
 
-1. Individuals may use, copy, and modify this software (app, skills, hooks,
-   documentation, and source code) free of charge for personal,
-   non-commercial purposes.
-2. You may share the original or modified versions for non-commercial
+1. Individual use — free
+   Individuals may use, copy, and modify this software (app, skills, hooks,
+   documentation, and source code) free of charge. This includes an
+   individual choosing on their own to use it for their work at a company,
+   including installing it themselves on a work computer.
+2. Non-commercial sharing
+   You may share the original or modified versions for non-commercial
    purposes, provided this license text is included in full.
-3. Commercial use is prohibited without prior written permission from the
-   copyright holder. Commercial use includes:
-   - using it for the work of a company or organization;
-   - including it in, or using it as part of, a paid service or product;
-   - selling it or a modified version, or distributing it for a fee.
-4. For commercial use, please email withoutthem@naver.com.
-5. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+3. The following require prior written permission from the copyright holder:
+   a. Organizational adoption — a company or organization adopting this
+      software as an organization, such as:
+      - making it an official tool, or directing employees or members to
+        use it;
+      - including it in internal standard tools or development processes;
+      - installing or distributing it in bulk to multiple people's
+        computers (internal deployment systems, default install images,
+        etc.).
+   b. Commercial use
+      - including it in, or using it as part of, a paid service or product;
+      - selling it or a modified version, or distributing it for a fee.
+4. How to tell
+   If an individual decided to use it, section 1 applies (free). If a
+   company or organization decided, section 3 applies (permission
+   required). Several people at the same company each choosing on their
+   own to use it is individual use.
+5. For anything under section 3, please email withoutthem@naver.com.
+6. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
    COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
