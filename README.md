@@ -1,6 +1,6 @@
 # AgentKing
 
-[![다운로드 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.0.0/AgentKing-1.0.0-arm64.dmg)
+[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.0.0/AgentKing-1.0.0-arm64.dmg)
 
 AgentKing 1.0.0 · 다른 버전과 변경 내역은 [Releases](https://github.com/withoutthem/agent_king/releases) 에 있습니다. 처음 열 때 경고가 뜨면 [앱 설치](#1-앱-설치--dmg) 를 보세요.
 
