@@ -1,5 +1,15 @@
 # AgentKing
 
+[![다운로드 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.0.0/AgentKing-1.0.0-arm64.dmg)
+
+AgentKing 1.0.0 · 다른 버전과 변경 내역은 [Releases](https://github.com/withoutthem/agent_king/releases) 에 있습니다. 처음 열 때 경고가 뜨면 [앱 설치](#1-앱-설치--dmg) 를 보세요.
+
+## 이 문서를 Claude Code 에게 주고 설치를 요청하세요.
+
+프로젝트 폴더에서 Claude Code 를 켜고(`claude`) 아래 문장을 그대로 보내면 스킬 설치와 프로젝트 준비를 해 줍니다. 자세한 내용은 [설치](#설치) 절에 있습니다.
+
+> https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/설치.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘
+
 TODO 만 적으면 Claude Code · Codex Worker 여럿이 일을 나눠 개발하고, 스스로 검사하고, 마지막에 차수 전체를 검수하는 개발 흐름입니다.
 이 저장소에는 그 흐름을 이루는 **스킬 4개**와, 흐름 전체를 한 화면에서 띄우고 감시하는 **macOS 앱 AgentKing** 이 들어 있습니다.
 
