@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!--
+    AgentKing 앱 아이콘 원본 — 화면의 세션 캐릭터(동그란 젤리, Character.tsx)에 왕관을 씌웠다.
+    고친 뒤 icon.png · icon.icns 를 다시 만든다(rsvg-convert · iconutil).
+    판은 macOS 아이콘 격자를 따른다: 1024 캔버스, 가운데 824 둥근 사각형(여백 100).
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d42a8" />
+      <stop offset="1" stop-color="#15183a" />
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.14" />
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="glow" cx="512" cy="500" r="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9d9bff" stop-opacity="0.55" />
+      <stop offset="1" stop-color="#9d9bff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="jelly" cx="0.36" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#ffc6aa" />
+      <stop offset="0.45" stop-color="#ff8e69" />
+      <stop offset="1" stop-color="#df5b3b" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3b0" />
+      <stop offset="0.5" stop-color="#ffcf45" />
+      <stop offset="1" stop-color="#f2a41c" />
+    </linearGradient>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16" />
+      <feOffset dy="12" />
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.4" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 바탕 -->
+  <g filter="url(#drop)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" />
+  </g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#glow)" />
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sheen)" />
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#fff" stroke-opacity="0.1" stroke-width="3" />
+
+  <!-- 반짝이 -->
+  <g fill="#fff3b0">
+    <path d="M262 274 Q262 300 288 300 Q262 300 262 326 Q262 300 236 300 Q262 300 262 274 Z" />
+    <path d="M782 270 Q782 288 800 288 Q782 288 782 306 Q782 288 764 288 Q782 288 782 270 Z" opacity="0.85" />
+    <path d="M806 628 Q806 642 820 642 Q806 642 806 656 Q806 642 792 642 Q806 642 806 628 Z" opacity="0.6" />
+    <path d="M226 630 Q226 642 238 642 Q226 642 226 654 Q226 642 214 642 Q226 642 226 630 Z" opacity="0.6" />
+  </g>
+
+  <!-- 캐릭터 — Character.tsx 의 80 좌표를 그대로 키웠다 -->
+  <g transform="translate(168 163) scale(8.6)">
+    <ellipse cx="40" cy="74" rx="21" ry="3.2" fill="#000" opacity="0.3" />
+    <ellipse cx="30" cy="69" rx="6.2" ry="3.6" fill="#c24e33" />
+    <ellipse cx="50" cy="69" rx="6.2" ry="3.6" fill="#c24e33" />
+    <path d="M40 20 C58 20 66 33 66 47 C66 61 56 69 40 69 C24 69 14 61 14 47 C14 33 22 20 40 20 Z" fill="url(#jelly)" />
+    <!-- 젤리 광택 -->
+    <ellipse cx="25.5" cy="33" rx="5.6" ry="3.2" transform="rotate(-38 25.5 33)" fill="#fff" opacity="0.5" />
+    <!-- 볼 -->
+    <ellipse cx="24.5" cy="52.5" rx="4" ry="2.6" fill="#ff4f7e" opacity="0.4" />
+    <ellipse cx="55.5" cy="52.5" rx="4" ry="2.6" fill="#ff4f7e" opacity="0.4" />
+    <!-- 눈 -->
+    <circle cx="33" cy="44" r="4.8" fill="#fff" />
+    <circle cx="47" cy="44" r="4.8" fill="#fff" />
+    <circle cx="33.6" cy="44.7" r="2.8" fill="#1b1f24" />
+    <circle cx="47.6" cy="44.7" r="2.8" fill="#1b1f24" />
+    <circle cx="34.7" cy="43.4" r="1" fill="#fff" />
+    <circle cx="48.7" cy="43.4" r="1" fill="#fff" />
+    <!-- 입 -->
+    <path d="M36.6 53.4 q3.4 3.1 6.8 0" fill="none" stroke="#1b1f24" stroke-width="1.8" stroke-linecap="round" />
+    <!-- 왕관 -->
+    <g transform="rotate(-8 40 18)" stroke="#b5740b" stroke-width="0.9" stroke-linejoin="round">
+      <path d="M28.5 26 L26.5 13.5 L34 19.5 L40 10 L46 19.5 L53.5 13.5 L51.5 26 Z" fill="url(#gold)" />
+      <rect x="28.2" y="22.4" width="23.6" height="3.8" rx="1.2" fill="#f2a41c" />
+      <circle cx="26.5" cy="13.5" r="1.5" fill="#fff3b0" />
+      <circle cx="40" cy="10" r="1.7" fill="#fff3b0" />
+      <circle cx="53.5" cy="13.5" r="1.5" fill="#fff3b0" />
+      <circle cx="40" cy="24.3" r="1.3" fill="#ff4d6d" stroke-width="0.5" />
+      <circle cx="33.8" cy="24.3" r="0.9" fill="#55c8ff" stroke-width="0.5" />
+      <circle cx="46.2" cy="24.3" r="0.9" fill="#55c8ff" stroke-width="0.5" />
+    </g>
+  </g>
+</svg>

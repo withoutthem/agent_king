@@ -1,0 +1,32 @@
+# 패키징 — `npm run dmg` 는 배포용 dist/AgentKing-{버전}-arm64.dmg 를 만든다.
+# `npm run install:app` 은 dist/mac-arm64 에 .app 을 만들고 이 맥의 /Applications 로 복사한다.
+appId: local.agentking
+productName: AgentKing
+
+directories:
+  output: dist
+
+# 앱에 넣는 것 — 빌드 결과(out/)와 package.json 만. 화면 라이브러리는 빌드 때 out/renderer 에 이미 묶였다.
+# node_modules 는 dependencies(node-pty)만 자동으로 들어간다.
+files:
+  - out/**
+  - package.json
+
+# 터미널(node-pty) — 네이티브 모듈(pty.node) · spawn-helper 실행 파일은 asar 안에서 로드 · 실행되지 않는다.
+asarUnpack:
+  - node_modules/node-pty/**
+
+# node-pty 1.1 은 미리 빌드한 N-API 바이너리(prebuilds/)를 쓴다 — 다시 컴파일하지 않는다.
+npmRebuild: false
+
+mac:
+  category: public.app-category.developer-tools
+  # 무료 임시 서명(ad-hoc). Apple 개발자 인증서가 없어 공증은 하지 않는다 — 받은 사람은 처음 열 때 「그래도 열기」를 한 번 누른다.
+  identity: "-"
+  # 임시 서명에서 hardened runtime 을 켜면 다른 Team ID 로 서명된 Electron 프레임워크를 못 불러 앱이 뜨지 않는다
+  hardenedRuntime: false
+  # 앱 아이콘 — 원본은 build/icon.svg(화면 캐릭터에 왕관을 씌웠다)
+  icon: build/icon.icns
+  # 카드를 누르면 System Events 로 그 세션의 터미널 창을 올린다(zellij.ts focusSession) — macOS 가 권한을 물을 때 보이는 설명
+  extendInfo:
+    NSAppleEventsUsageDescription: 세션 카드를 누르면 그 세션이 도는 터미널 창을 앞으로 가져옵니다.

@@ -1,0 +1,17 @@
+# 빌드 결과
+node_modules/
+out/
+dist/
+
+# 개인 환경 — 편집기 · Claude Code 개인 설정
+.DS_Store
+.idea/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# AgentKing 자체 개발용 — 공개하지 않는다(로컬에만 둔다)
+# 새 개발용 파일(인수인계 · 검증 스크립트 · 작업 메모)을 만들면 여기에 넣는다
+docs/인수인계.md
+docs/검증도구/
+# README 실제 화면의 가리기 전 원본(비공개 프로젝트 이름 · 경로 · 코드가 보인다)
+docs/images/원본/

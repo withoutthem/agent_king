@@ -1,0 +1,205 @@
+import { execFile } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import type { LaunchRequest, LaunchResult, ModelChoice, Snapshot } from '../shared/types';
+import type { Config } from './config';
+
+/*
+ * Ghostty 새 창에서 zellij 레이아웃으로 에이전트를 띄운다.
+ * - pane 마다 저장소 폴더에서 `sleep {간격}; {명령}; exec zsh` 를 돌린다(끝나도 셸로 남는다).
+ * - 창 하나 = 최대 8칸(4열 × 2행). 2칸이면 좌우로 나눈다.
+ * - 레이아웃 파일은 임시 폴더에 띄울 때마다 새 이름으로 쓴다(이미 떠 있는 창의 레이아웃 파일과 겹치지 않게).
+ */
+
+const run = promisify(execFile);
+
+const LAYOUT_DIR = join(tmpdir(), 'agentking');
+const PANES_PER_WINDOW = 8;
+
+const AGENT_NAME = /^[A-Za-z0-9_]+Agent$/;
+/** 분배 의도 글자 수 한도 — 명령 한 줄에 들어간다 */
+const MAX_INTENT = 200;
+
+interface Pane {
+  name: string;
+  command: string;
+  delay: number;
+}
+
+/** 셸 작은따옴표 글 */
+const shellQuote = (value: string): string => `'${value.replaceAll("'", `'\\''`)}'`;
+
+/** KDL 큰따옴표 글 */
+const kdlString = (value: string): string => `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+
+/** 에이전트 하나를 띄우는 명령. prompt 는 `/명령 …` 꼴 — Codex 는 같은 스킬을 `$명령` 으로 부른다 */
+const agentCommand = (config: Config, model: ModelChoice, prompt: string): string => {
+  if (model.cli === 'codex') {
+    const codexPrompt = prompt.replace(/^\//, '$');
+    return [shellQuote(config.programs.codex), '-m', shellQuote(model.id), config.codexFlags, shellQuote(codexPrompt)].filter(Boolean).join(' ');
+  }
+  return [shellQuote(config.programs.claude), '--model', shellQuote(model.id), shellQuote(prompt)].join(' ');
+};
+
+const paneKdl = (pane: Pane, cwd: string): string => {
+  const shell = `sleep ${pane.delay}; ${pane.command}; exec zsh`;
+  return [
+    `            pane command="/bin/zsh" name=${kdlString(pane.name)} cwd=${kdlString(cwd)} {`,
+    `                args "-lic" ${kdlString(shell)}`,
+    '            }',
+  ].join('\n');
+};
+
+/** 열마다 2칸씩 위아래로. 2칸뿐이면 좌우로 1칸씩 */
+const layoutKdl = (panes: Pane[], cwd: string): string => {
+  const rows = panes.length === 2 ? 1 : 2;
+  const columns: string[] = [];
+  for (let first = 0; first < panes.length; first += rows) {
+    const column = panes.slice(first, first + rows).map((pane) => paneKdl(pane, cwd));
+    columns.push(['        pane split_direction="horizontal" {', ...column, '        }'].join('\n'));
+  }
+  return [
+    '// AgentKing 이 띄울 때마다 새로 쓰는 파일',
+    'layout {',
+    '    tab name="agents" {',
+    '        pane split_direction="vertical" {',
+    ...columns,
+    '        }',
+    '    }',
+    '}',
+    '',
+  ].join('\n');
+};
+
+const timestamp = (): string => {
+  const now = new Date();
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${two(now.getMonth() + 1)}${two(now.getDate())}${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
+};
+
+/** 연 창 수 — 같은 초에 두 번 띄워도 zellij 세션 · 레이아웃 이름이 겹치지 않게 이름에 붙인다 */
+let windowCount = 0;
+
+/**
+ * pane 들을 8칸씩 나눠 창마다 레이아웃을 쓰고 Ghostty 창을 연다. 연 창 수를 돌려준다.
+ * 세션 이름은 짧아야 한다 — macOS 는 zellij 소켓 경로(소켓 폴더 + 세션 이름)를 104바이트 미만으로 막는다.
+ * 이 Mac 은 소켓 폴더가 79자라 이름은 24자까지다. 예: ak-start-1209132524-1 (21자)
+ */
+const openPanes = async (config: Config, cwd: string, panes: Pane[], label: string): Promise<number> => {
+  mkdirSync(LAYOUT_DIR, { recursive: true });
+  const stamp = timestamp();
+  const windows: { session: string; layout: string }[] = [];
+
+  // 파일을 다 쓴 뒤에 창을 연다 — 중간에 실패해 창이 반만 뜨지 않게
+  for (let first = 0; first < panes.length; first += PANES_PER_WINDOW) {
+    windowCount += 1;
+    const session = `ak-${label}-${stamp}-${windowCount}`;
+    const layout = join(LAYOUT_DIR, `${session}.kdl`);
+    writeFileSync(layout, layoutKdl(panes.slice(first, first + PANES_PER_WINDOW), cwd));
+    windows.push({ session, layout });
+  }
+
+  for (const { session, layout } of windows) {
+    // --command 는 Ghostty 가 셸로 돌린다 — 경로에 빈칸이 없어야 한다(임시 폴더 · zellij 경로)
+    if (/\s/.test(layout) || /\s/.test(config.programs.zellij)) throw new Error('zellij 경로나 임시 폴더 경로에 빈칸이 있습니다');
+    await run('/usr/bin/open', ['-na', 'Ghostty.app', '--args', `--working-directory=${cwd}`, `--command=${config.programs.zellij} -s ${session} -n ${layout}`]);
+  }
+  return windows.length;
+};
+
+const fail = (message: string): LaunchResult => ({ ok: false, message });
+
+/**
+ * 방금 띄워 아직 감시에 잡히지 않은 Worker · 검수 — 열쇠 → 이 시각(ms)까지 다시 띄우지 않는다.
+ * 칸마다 `sleep {순번 × 간격}` 뒤에 뜨고(8기면 21초+), 뜬 뒤에도 첫 기록을 남겨야 세션으로 잡힌다. 그동안 버튼이 켜져 있어 또 누를 수 있다.
+ * 세션이 잡히면 지운다 — 그 세션을 끝낸 뒤 바로 다시 띄울 수 있게. 끝내 잡히지 않으면(창을 닫는 등) 시각이 지나 풀린다.
+ */
+const launching = new Map<string, number>();
+/** 칸이 뜬 뒤 세션으로 잡히기까지 봐주는 시간 */
+const LAUNCH_GRACE_MS = 60_000;
+
+const workerKey = (project: string, round: string, agent: string): string => `start:${project}:${round}:${agent}`;
+const auditKey = (project: string, round: string): string => `audit:${project}:${round}`;
+const isLaunching = (key: string): boolean => (launching.get(key) ?? 0) > Date.now();
+
+/** 실행 버튼 하나. snapshot 은 방금 읽은 상태(어느 Worker · 검수 세션이 이미 떠 있는지) */
+export async function launch(request: LaunchRequest, config: Config, snapshot: Snapshot): Promise<LaunchResult> {
+  const project = config.projects.find((candidate) => candidate.name === request.project);
+  const view = snapshot.projects.find((candidate) => candidate.name === request.project);
+  if (!project || !view) return fail(`프로젝트 ${request.project} 를 설정에서 찾지 못했습니다`);
+  const model = config.models.find((candidate) => candidate.id === request.model);
+  if (!model) return fail(`모델 ${request.model} 를 설정에서 찾지 못했습니다`);
+
+  try {
+    if (request.kind === 'distribute') {
+      // Worker 수 자리는 숫자가 아니어도 된다(예: 추천하는 Agent수)
+      const count = request.count.replace(/\s+/g, ' ').trim().slice(0, MAX_INTENT);
+      if (!count) return fail('Worker 수를 넣어 주세요');
+      const intent = request.intent.replace(/\s+/g, ' ').trim().slice(0, MAX_INTENT);
+      const prompt = intent ? `/distribute ${count} ${intent}` : `/distribute ${count}`;
+      await openPanes(config, project.dir, [{ name: 'distribute', command: agentCommand(config, model, prompt), delay: 0 }], 'dist');
+      return { ok: true, message: `${project.name} — ${model.label} 로 ${prompt} 를 띄웠습니다` };
+    }
+
+    const round = view.rounds.find((candidate) => candidate.folder === request.folder);
+    if (!round) return fail(`차수 ${request.folder} 를 찾지 못했습니다`);
+
+    if (request.kind === 'audit') {
+      // 한 차수를 두 세션이 같이 검수하면 같은 파일을 고치다 부딪친다
+      const key = auditKey(project.name, round.round);
+      const auditor = snapshot.sessions.find((session) => session.id === round.auditSessionId);
+      if (auditor) {
+        launching.delete(key);
+        return fail(`${round.folder} — 이미 검수 세션 ${auditor.name} 가 떠 있습니다`);
+      }
+      if (isLaunching(key)) return fail(`${round.folder} — 방금 검수 세션을 띄웠습니다. 뜰 때까지 기다려 주세요`);
+      const prompt = `/audit ${round.round}`;
+      // 창을 여는 동안 또 눌러도 막히게 먼저 적는다. 못 띄웠으면 지운다
+      launching.set(key, Date.now() + LAUNCH_GRACE_MS);
+      try {
+        await openPanes(config, project.dir, [{ name: 'audit', command: agentCommand(config, model, prompt), delay: 0 }], 'audit');
+      } catch (error) {
+        launching.delete(key);
+        throw error;
+      }
+      return { ok: true, message: `${project.name} — ${model.label} 로 ${prompt} 를 띄웠습니다` };
+    }
+
+    // 세션이 잡힌 Worker 는 기다림을 푼다 — 그 세션을 끝낸 뒤 다시 띄울 수 있게
+    for (const agent of round.agents) {
+      if (agent.sessionId) launching.delete(workerKey(project.name, round.round, agent.name));
+    }
+
+    // Worker: 고른 것 중 종료되지 않았고, 떠 있지 않고, 방금 띄우지도 않은 harness 만
+    const wanted = new Set(request.agents);
+    const agents = round.agents.filter(
+      (agent) =>
+        wanted.has(agent.name) &&
+        !agent.closed &&
+        !agent.sessionId &&
+        !isLaunching(workerKey(project.name, round.round, agent.name)) &&
+        AGENT_NAME.test(agent.name),
+    );
+    if (agents.length === 0) return fail(`${round.folder} — 띄울 Worker 가 없습니다(모두 종료했거나, 떠 있거나, 방금 띄워 뜨는 중입니다)`);
+    const panes = agents.map((agent, index) => ({
+      name: agent.name,
+      command: agentCommand(config, model, `/start ${agent.name} ${round.path}`),
+      delay: index * config.staggerSeconds,
+    }));
+    const keys = agents.map((agent) => workerKey(project.name, round.round, agent.name));
+    // 창을 여는 동안 또 눌러도 막히게 먼저 적는다. 칸마다 sleep 만큼 늦게 뜨니 그만큼 더 기다린다. 못 띄웠으면 지운다
+    panes.forEach((pane, index) => launching.set(keys[index], Date.now() + pane.delay * 1000 + LAUNCH_GRACE_MS));
+    let windows: number;
+    try {
+      windows = await openPanes(config, project.dir, panes, 'start');
+    } catch (error) {
+      for (const key of keys) launching.delete(key);
+      throw error;
+    }
+    return { ok: true, message: `${project.name} · ${round.folder} — ${model.label} Worker ${agents.length}기를 창 ${windows}개에 띄웠습니다` };
+  } catch (error) {
+    return fail(`띄우지 못했습니다 — ${(error as Error).message}`);
+  }
+}
