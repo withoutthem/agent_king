@@ -207,7 +207,7 @@ MyApp/
 |---|---|
 | 오른쪽 harness 흐름에서 프로젝트 줄의 **분배** → Worker 수 · 분배 의도(선택) · 모델 → **띄우기**. Ghostty 새 창에서 분배 세션이 돈다 | 저장소 폴더에서 `claude` → `/distribute 3 frontend 위주` |
 
-<img src="docs/images/distribute.png" alt="분배 창 — Worker 수, 분배 의도, 모델" width="480">
+<img src="docs/images/distribute-ko.png" alt="분배 창 — Worker 수, 분배 의도, 모델" width="480">
 
 분배 세션이 하는 일:
 
@@ -255,7 +255,7 @@ Worker 가 하는 일:
 
 차수 카드에는 진행 막대(`1/5 종료`), Worker 마다 상태(일하는 중 · 쉬는 중 · 확인 필요 · 종료 · 미실행)와 「작업 요약보고」 마지막 줄이 보입니다.
 
-<img src="docs/images/harness.png" alt="harness 흐름 — 진행 중인 차수, 검수할 차례인 차수, 검수 끝난 차수" width="345">
+<img src="docs/images/harness-ko.png" alt="harness 흐름 — 진행 중인 차수, 검수할 차례인 차수, 검수 끝난 차수" width="345">
 
 ### 5. 세션 검수 — `/check [초점]` (선택)
 
@@ -296,7 +296,7 @@ Worker 가 하는 일:
 
 ## 화면 안내
 
-![AgentKing 화면 구성(예시 데이터) — 왼쪽은 떠 있는 세션, 오른쪽은 harness 흐름](docs/images/overview.png)
+![AgentKing 화면 구성(예시 데이터) — 왼쪽은 떠 있는 세션, 오른쪽은 harness 흐름](docs/images/overview-ko.png)
 
 | 곳 | 보이는 것 · 하는 일 |
 |---|---|

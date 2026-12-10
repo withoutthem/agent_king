@@ -255,7 +255,7 @@ What a Worker does:
 
 The round card shows a progress bar (`1/5 done`), each Worker's status (Working · Idle · Needs you · Done · Not started), and the last line of its "work summary".
 
-<img src="docs/images/harness.png" alt="Harness flow — a round in progress, a round ready for audit, an audited round" width="345">
+<img src="docs/images/harness.png" alt="Harness flow — a round in progress, a round ready for audit, an audited round" width="339">
 
 ### 5. Session review — `/check [focus]` (optional)
 
