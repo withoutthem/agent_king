@@ -38,8 +38,10 @@ zellij · Ghostty 가 없고 사용자가 설치를 원하지 않으면, 앱의 
 
 | 원본 | 설치 위치 |
 |---|---|
-| `{저장소}/skills/distribute` · `start` · `check` · `audit` (폴더째) | `~/.claude/skills/` 아래 같은 이름 |
-| `{저장소}/agents/harness-reviewer.md` | `~/.claude/agents/harness-reviewer.md` |
+| `{저장소}/skills-ko/distribute` · `start` · `check` · `audit` (폴더째) | `~/.claude/skills/` 아래 같은 이름 |
+| `{저장소}/agents-ko/harness-reviewer.md` | `~/.claude/agents/harness-reviewer.md` |
+
+- 한국어판은 `skills-ko/` · `agents-ko/` 에 있다. `skills/` · `agents/` 는 영어판이다.
 
 - 같은 이름이 이미 있으면 덮어쓰기 전에 묻는다. 다른 용도의 스킬이면 이름이 겹쳐 함께 쓸 수 없다고 알린다.
 - `audit` 은 `scripts/` · `assets/` 까지 있어야 보고서를 만든다. 폴더째 복사한다.
@@ -192,7 +194,7 @@ Worker 가 종료보고를 채우고도 harness 이름에 `(종료)` 를 안 붙
 ## 업데이트
 
 1. `git -C {저장소} pull`
-2. 2단계의 스킬 · 에이전트를 설치된 것과 견준다(`diff -r {저장소}/skills/{이름} ~/.claude/skills/{이름}`, 에이전트는 `diff`).
+2. 2단계의 스킬 · 에이전트를 설치된 것과 견준다(`diff -r {저장소}/skills-ko/{이름} ~/.claude/skills/{이름}`, 에이전트는 `diff {저장소}/agents-ko/harness-reviewer.md ~/.claude/agents/harness-reviewer.md`).
    - 같으면 건너뛴다.
    - 다르면 달라진 파일과 내용을 보여 주고 덮어쓸지 묻는다. 사용자가 스킬을 고쳐 썼을 수 있다(README-ko.md 「자주 묻는 것」) — 덮어쓰면 고친 것이 사라진다고 함께 알린다.
    - Codex 링크는 `~/.claude/skills` 를 가리키므로 다시 만들지 않는다.
