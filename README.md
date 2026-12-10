@@ -6,7 +6,7 @@
 
 **Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
-[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.1.2/AgentKing-1.1.2-arm64.dmg)
+[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.0/AgentKing-1.2.0-arm64.dmg)
 
 [![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon only](https://img.shields.io/badge/macOS-Apple%20Silicon%20only-555?logo=apple&logoColor=white)](#install)

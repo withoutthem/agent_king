@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, win32 } from 'node:path';
 import { app } from 'electron';
 import { t } from 'i18next';
 import { LANGUAGE_SETTINGS, type LanguageSetting } from '../shared/i18n';
@@ -9,6 +9,7 @@ import { arr, num, obj, str, type Json } from './json';
 
 /*
  * 설정 파일 — ~/Library/Application Support/AgentKing/config.json.
+ * Windows 는 %APPDATA%\AgentKing\config.json.
  * 처음 켤 때 기본값으로 만든다(저장소 목록은 비어 있다 — 사용자가 채운다). 고치면 다음 주기(2초)부터 반영된다.
  */
 
@@ -35,6 +36,21 @@ export interface Config {
 
 const home = homedir();
 
+/**
+ * Windows 기본 실행 파일 위치 — 확인 필요 W8.
+ * claude: 네이티브 설치기 · codex: npm 전역 설치(칸 안 PowerShell 이 부르므로 .cmd 여도 된다) · zellij: zellij 문서의 설치 위치.
+ * APPDATA · LOCALAPPDATA 가 비어 있으면 홈 폴더 아래 기본 위치로 만든다.
+ */
+const windowsPrograms = (): Config['programs'] => {
+  const appData = process.env.APPDATA || win32.join(home, 'AppData', 'Roaming');
+  const localAppData = process.env.LOCALAPPDATA || win32.join(home, 'AppData', 'Local');
+  return {
+    claude: win32.join(home, '.local', 'bin', 'claude.exe'),
+    codex: win32.join(appData, 'npm', 'codex.cmd'),
+    zellij: win32.join(localAppData, 'Zellij', 'zellij.exe'),
+  };
+};
+
 export const DEFAULT_CONFIG: Config = {
   language: 'auto',
   projects: [],
@@ -44,7 +60,7 @@ export const DEFAULT_CONFIG: Config = {
     { cli: 'codex', id: 'gpt-6.2-sol', label: 'Codex · GPT-6.2 Sol' },
     { cli: 'codex', id: 'gpt-6.2-astra', label: 'Codex · GPT-6.2 Astra' },
   ],
-  programs: { claude: `${home}/.local/bin/claude`, codex: '/opt/homebrew/bin/codex', zellij: '/opt/homebrew/bin/zellij' },
+  programs: process.platform === 'win32' ? windowsPrograms() : { claude: `${home}/.local/bin/claude`, codex: '/opt/homebrew/bin/codex', zellij: '/opt/homebrew/bin/zellij' },
   codexFlags: '-c model_reasoning_effort=high',
   staggerSeconds: 3,
 };

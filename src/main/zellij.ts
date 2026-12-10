@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process';
-import { basename } from 'node:path';
+import { basename, win32 } from 'node:path';
 import { promisify } from 'node:util';
 import { t } from 'i18next';
 import type { AgentSession, LaunchResult } from '../shared/types';
 import { arr, num, obj, str } from './json';
-import { listProcesses, type ProcessInfo } from './processes';
+import { listProcesses, programName, type ProcessInfo } from './processes';
 
 /*
  * zellij 칸 다루기 — Worker 세션에 /check 를 보내고, 끝낸 세션의 칸을 닫고, 카드를 누르면 그 칸으로 간다.
@@ -14,7 +14,11 @@ import { listProcesses, type ProcessInfo } from './processes';
 
 const run = promisify(execFile);
 
-const SERVER = /\bzellij\s+--server\s+(\S+)/;
+/** zellij 명령 — Windows 에서 콘솔 창이 번쩍 뜨지 않게 숨긴다(macOS 는 이 옵션을 무시한다). wt.exe 는 창을 띄우는 것이라 run 으로 부른다 */
+const runZellij = (zellij: string, args: string[]) => run(zellij, args, { windowsHide: true });
+
+/** Windows 는 `"C:\…\zellij.exe" --server {경로}` 꼴로 본다 — 확인 필요 W2. 세션 이름은 경로 마지막 조각(win32.basename 은 / · \ 둘 다 가른다) */
+const SERVER = /\bzellij(?:\.exe)?"?\s+--server\s+"?([^"\s]+)/;
 /** 조상을 몇 대까지 거슬러 오르는가 — 보통 세션 → 칸 셸(zsh) → 서버로 2대면 닿는다 */
 const MAX_DEPTH = 8;
 /** 글을 쓴 뒤 Enter 까지 기다리는 시간 — 명령 자동완성 목록이 뜰 틈 */
@@ -28,7 +32,7 @@ export function zellijSessionOf(pid: number, processes: Map<number, ProcessInfo>
   for (let depth = 0; current && depth < MAX_DEPTH; depth++) {
     const parent = processes.get(current.ppid);
     const server = parent && SERVER.exec(parent.args);
-    if (server) return basename(server[1]);
+    if (server) return win32.basename(server[1]);
     current = parent;
   }
   return null;
@@ -42,7 +46,7 @@ interface Pane {
 
 /** zellij 세션의 터미널 칸(플러그인 · 끝난 칸은 뺀다) */
 const listPanes = async (zellij: string, session: string): Promise<Pane[]> => {
-  const { stdout } = await run(zellij, ['-s', session, 'action', 'list-panes', '--all', '--json']);
+  const { stdout } = await runZellij(zellij, ['-s', session, 'action', 'list-panes', '--all', '--json']);
   return arr(JSON.parse(stdout)).flatMap((value) => {
     const pane = obj(value);
     const id = num(pane?.id);
@@ -72,8 +76,8 @@ export async function closePane(session: AgentSession, zellij: string): Promise<
     const panes = await listPanes(zellij, session.zellij);
     const pane = findPane(panes, session);
     if (!pane) return false;
-    if (panes.length === 1) await run(zellij, ['kill-session', session.zellij]);
-    else await run(zellij, ['-s', session.zellij, 'action', 'close-pane', '--pane-id', `terminal_${pane.id}`]);
+    if (panes.length === 1) await runZellij(zellij, ['kill-session', session.zellij]);
+    else await runZellij(zellij, ['-s', session.zellij, 'action', 'close-pane', '--pane-id', `terminal_${pane.id}`]);
     return true;
   } catch {
     return false; // 그사이 zellij 세션이 끝났다
@@ -101,6 +105,33 @@ function terminalAppOf(zellijSession: string, processes: Map<number, ProcessInfo
   return null;
 }
 
+/** zellij 세션에 붙은 클라이언트(`zellij -s {세션}`, 서버가 아닌 것)가 살아 있는가. 명령줄 첫 낱말은 따옴표 경로 · .exe 일 수 있다 */
+const hasZellijClient = (zellijSession: string, processes: Map<number, ProcessInfo>): boolean =>
+  [...processes.values()].some((candidate) => {
+    const words = candidate.args.split(/\s+/);
+    return programName(candidate.args) === 'zellij' && !words.includes('--server') && words.includes(zellijSession);
+  });
+
+/**
+ * Windows: launcher.ts 가 창 이름 = zellij 세션 이름으로 열었으니 `wt -w {세션} focus-tab` 으로 그 창을 올린다.
+ * wt 는 그 이름의 창이 없으면 빈 새 창을 만들 수 있어(확인 필요 W5) 먼저 zellij 클라이언트가 살아 있는지 본다.
+ */
+async function focusSessionWindows(session: AgentSession, zellijSession: string, zellij: string): Promise<LaunchResult> {
+  try {
+    if (!hasZellijClient(zellijSession, await listProcesses())) {
+      return fail(t('main.focusNoWindow', { name: session.name, zellij: zellijSession }));
+    }
+    // 칸 목록 읽기 · 칸 초점이 안 돼도 창은 올린다 — 확인 필요 W3
+    const panes = await listPanes(zellij, zellijSession).catch(() => []);
+    const pane = findPane(panes, session);
+    if (pane) await runZellij(zellij, ['-s', zellijSession, 'action', 'focus-pane-id', `terminal_${pane.id}`]).catch(() => undefined);
+    await run('wt.exe', ['-w', zellijSession, 'focus-tab', '-t', '0']);
+    return { ok: true, message: t('main.focused', { name: session.name }) };
+  } catch (error) {
+    return fail(t('main.focusFailed', { name: session.name, reason: (error as Error).message }));
+  }
+}
+
 /**
  * 세션이 도는 칸으로 간다 — 칸에 초점을 주고, 그 창의 터미널 앱을 맨 앞으로 올린다.
  * 칸을 못 찾아도(같은 창에 Worker 가 아닌 칸이 여럿) 창은 올린다.
@@ -108,13 +139,14 @@ function terminalAppOf(zellijSession: string, processes: Map<number, ProcessInfo
  */
 export async function focusSession(session: AgentSession, zellij: string): Promise<LaunchResult> {
   if (!session.zellij) return fail(t('main.focusOutside', { name: session.name }));
+  if (process.platform === 'win32') return focusSessionWindows(session, session.zellij, zellij);
   try {
     const app = terminalAppOf(session.zellij, await listProcesses());
     if (app === null) return fail(t('main.focusNoWindow', { name: session.name, zellij: session.zellij }));
 
     const pane = findPane(await listPanes(zellij, session.zellij), session);
     // 이미 초점인 칸이면 zellij 가 오류(2)로 끝난다 — 칸 초점이 안 돼도 창은 올린다
-    if (pane) await run(zellij, ['-s', session.zellij, 'action', 'focus-pane-id', `terminal_${pane.id}`]).catch(() => undefined);
+    if (pane) await runZellij(zellij, ['-s', session.zellij, 'action', 'focus-pane-id', `terminal_${pane.id}`]).catch(() => undefined);
     await run('/usr/bin/osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${app}) to true`]);
     return { ok: true, message: t('main.focused', { name: session.name }) };
   } catch (error) {
@@ -126,9 +158,9 @@ export async function focusSession(session: AgentSession, zellij: string): Promi
 const typeInto = async (zellij: string, zellijSession: string, pane: Pane, text: string): Promise<void> => {
   const action = ['-s', zellijSession, 'action'];
   const paneId = `terminal_${pane.id}`;
-  await run(zellij, [...action, 'write-chars', '--pane-id', paneId, text]);
+  await runZellij(zellij, [...action, 'write-chars', '--pane-id', paneId, text]);
   await sleep(ENTER_DELAY_MS);
-  await run(zellij, [...action, 'write', '--pane-id', paneId, '13']);
+  await runZellij(zellij, [...action, 'write', '--pane-id', paneId, '13']);
 };
 
 /** 세션의 칸에 /check(Codex 는 $check)를 쓰고 Enter 를 누른다. 일하는 중이면 Claude 가 줄 세워 뒀다가 처리한다 */

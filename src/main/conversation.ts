@@ -4,9 +4,9 @@ import { oneLine } from './json';
 
 /**
  * Worker 의 첫 명령 — Claude 는 `/start {Agent} {폴더}`, Codex 는 `$start {Agent} {폴더}`.
- * 폴더는 `/` 가 든 낱말만 — `$start StatusAgent 하다 말았는데 …` 처럼 뒤에 말을 붙인 경우를 폴더로 읽지 않게
+ * 폴더는 `/` 나 `\`(Windows) 가 든 낱말만 — `$start StatusAgent 하다 말았는데 …` 처럼 뒤에 말을 붙인 경우를 폴더로 읽지 않게
  */
-const START_COMMAND = /^[/$]start\s+([A-Za-z0-9_]+Agent)(?:\s+(\S*\/\S*))?/;
+const START_COMMAND = /^[/$]start\s+([A-Za-z0-9_]+Agent)(?:\s+(\S*[\\/]\S*))?/;
 /** 분배 · 검수 명령 — `/distribute 3 frontend 위주` · `/audit 261208-2차` */
 const TASK_COMMAND = /^[/$](distribute|audit)(?:\s+(.*))?$/;
 const CHECK_COMMAND = /^[/$]check\b/;

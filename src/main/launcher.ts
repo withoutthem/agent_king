@@ -12,6 +12,7 @@ import type { Config } from './config';
  * - pane 마다 저장소 폴더에서 `sleep {간격}; {명령}; exec zsh` 를 돌린다(끝나도 셸로 남는다).
  * - 창 하나 = 최대 8칸(4열 × 2행). 2칸이면 좌우로 나눈다.
  * - 레이아웃 파일은 임시 폴더에 띄울 때마다 새 이름으로 쓴다(이미 떠 있는 창의 레이아웃 파일과 겹치지 않게).
+ * - Windows 는 Ghostty 대신 Windows Terminal 창, zsh 대신 powershell.exe 칸이다(…Windows 함수).
  */
 
 const run = promisify(execFile);
@@ -35,8 +36,36 @@ const shellQuote = (value: string): string => `'${value.replaceAll("'", `'\\''`)
 /** KDL 큰따옴표 글 */
 const kdlString = (value: string): string => `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 
+/**
+ * PowerShell 작은따옴표 글 — 안의 작은따옴표는 두 번 쓴다. 작은따옴표 안에서는 `$` 가 풀리지 않아 Codex 의 `$start` 가 그대로 간다.
+ * PowerShell 은 ‘ ’ ‚ ‛ 도 작은따옴표로 읽으므로 같이 두 번 쓴다.
+ */
+export const psQuote = (value: string): string => `'${value.replace(/['‘’‚‛]/g, (quote) => quote + quote)}'`;
+
+/**
+ * PowerShell 5.1 은 exe · cmd 에 인자를 넘길 때 안의 `"` 를 이스케이프하지 않아 인자가 갈라진다(분배 의도 글에 `"` 가 들어올 때).
+ * 받는 쪽(CommandLineToArgvW)이 읽도록 `\"` 로 미리 바꾼다 — `"` 앞의 `\` 는 두 배로.
+ * exe 용이다 — .cmd 는 cmd.exe 가 먼저 줄을 읽어 맞지 않는다(아래 CMD_SPECIAL).
+ */
+const nativeArg = (value: string): string => value.replace(/(\\*)"/g, '$1$1\\"');
+
+/** cmd.exe 가 따옴표 · 명령 구분 · 변수로 읽는 글자. codex.cmd 로 띄울 때 프롬프트에 있으면 명령이 갈라진다 */
+const CMD_SPECIAL = /["&|<>^%]/g;
+
+/** Windows 칸 명령 — `& '{경로}' …` 꼴. Codex 는 폴더를 `-C` 로 넘긴다(codexSessions.ts 가 명령줄에서 읽는다). 확인 필요 W7 */
+export const agentCommandWindows = (config: Config, model: ModelChoice, prompt: string, cwd: string): string => {
+  if (model.cli === 'codex') {
+    const dollarPrompt = prompt.replace(/^\//, '$');
+    // 기본값 codex.cmd 는 cmd.exe 를 거친다 — 위험한 글자를 빈칸으로 바꿔 넘긴다
+    const codexPrompt = /\.cmd$/i.test(config.programs.codex) ? dollarPrompt.replace(CMD_SPECIAL, ' ') : dollarPrompt;
+    return ['&', psQuote(config.programs.codex), '-C', psQuote(cwd), '-m', psQuote(model.id), config.codexFlags, psQuote(nativeArg(codexPrompt))].filter(Boolean).join(' ');
+  }
+  return ['&', psQuote(config.programs.claude), '--model', psQuote(model.id), psQuote(nativeArg(prompt))].join(' ');
+};
+
 /** 에이전트 하나를 띄우는 명령. prompt 는 `/명령 …` 꼴 — Codex 는 같은 스킬을 `$명령` 으로 부른다 */
-const agentCommand = (config: Config, model: ModelChoice, prompt: string): string => {
+const agentCommand = (config: Config, model: ModelChoice, prompt: string, cwd: string): string => {
+  if (process.platform === 'win32') return agentCommandWindows(config, model, prompt, cwd);
   if (model.cli === 'codex') {
     const codexPrompt = prompt.replace(/^\//, '$');
     return [shellQuote(config.programs.codex), '-m', shellQuote(model.id), config.codexFlags, shellQuote(codexPrompt)].filter(Boolean).join(' ');
@@ -44,7 +73,18 @@ const agentCommand = (config: Config, model: ModelChoice, prompt: string): strin
   return [shellQuote(config.programs.claude), '--model', shellQuote(model.id), shellQuote(prompt)].join(' ');
 };
 
+/** Windows 칸 — powershell.exe 가 기다렸다가 명령을 돌린다. -NoExit 이 `exec zsh` 처럼 끝나도 셸로 남긴다. 확인 필요 W1 */
+export const paneKdlWindows = (pane: Pane, cwd: string): string => {
+  const script = `Start-Sleep -Seconds ${pane.delay}; ${pane.command}`;
+  return [
+    `            pane command="powershell.exe" name=${kdlString(pane.name)} cwd=${kdlString(cwd)} {`,
+    `                args "-NoLogo" "-NoExit" "-Command" ${kdlString(script)}`,
+    '            }',
+  ].join('\n');
+};
+
 const paneKdl = (pane: Pane, cwd: string): string => {
+  if (process.platform === 'win32') return paneKdlWindows(pane, cwd);
   const shell = `sleep ${pane.delay}; ${pane.command}; exec zsh`;
   return [
     `            pane command="/bin/zsh" name=${kdlString(pane.name)} cwd=${kdlString(cwd)} {`,
@@ -84,6 +124,22 @@ const timestamp = (): string => {
 let windowCount = 0;
 
 /**
+ * Windows Terminal 새 창 인자 — 창 이름 = zellij 세션 이름. zellij.ts 가 `wt -w {세션} focus-tab` 으로 이 창을 올린다.
+ * wt.exe 는 인자 속 `;` 를 명령 구분자로 읽어 막는다. 빈칸 있는 경로가 되는지는 확인 필요 W1.
+ */
+export const wtNewTabArgs = (zellij: string, cwd: string, session: string, layout: string): string[] => {
+  if ([zellij, cwd, session, layout].some((value) => value.includes(';'))) throw new Error("Path contains ';' which Windows Terminal cannot pass");
+  return ['-w', session, 'new-tab', '--title', session, '-d', cwd, zellij, '-s', session, '-n', layout];
+};
+
+/** Windows: 창마다 Windows Terminal 을 연다. 인자를 다 만든 뒤에 연다 — `;` 로 막혀 창이 반만 뜨지 않게 */
+const openWindowsTerminals = async (config: Config, cwd: string, windows: { session: string; layout: string }[]): Promise<number> => {
+  const argsList = windows.map(({ session, layout }) => wtNewTabArgs(config.programs.zellij, cwd, session, layout));
+  for (const args of argsList) await run('wt.exe', args);
+  return windows.length;
+};
+
+/**
  * pane 들을 8칸씩 나눠 창마다 레이아웃을 쓰고 Ghostty 창을 연다. 연 창 수를 돌려준다.
  * 세션 이름은 짧아야 한다 — macOS 는 zellij 소켓 경로(소켓 폴더 + 세션 이름)를 104바이트 미만으로 막는다.
  * 이 Mac 은 소켓 폴더가 79자라 이름은 24자까지다. 예: ak-start-1209132524-1 (21자)
@@ -102,6 +158,8 @@ const openPanes = async (config: Config, cwd: string, panes: Pane[], label: stri
     windows.push({ session, layout });
   }
 
+  // 빈칸 검사는 Ghostty --command 때문이라 Windows 에서는 하지 않는다 — 확인 필요 W1
+  if (process.platform === 'win32') return openWindowsTerminals(config, cwd, windows);
   for (const { session, layout } of windows) {
     // --command 는 Ghostty 가 셸로 돌린다 — 경로에 빈칸이 없어야 한다(임시 폴더 · zellij 경로)
     if (/\s/.test(layout) || /\s/.test(config.programs.zellij)) throw new Error(t('main.pathHasSpace'));
@@ -140,7 +198,7 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
       if (!count) return fail(t('main.countRequired'));
       const intent = request.intent.replace(/\s+/g, ' ').trim().slice(0, MAX_INTENT);
       const prompt = intent ? `/distribute ${count} ${intent}` : `/distribute ${count}`;
-      await openPanes(config, project.dir, [{ name: 'distribute', command: agentCommand(config, model, prompt), delay: 0 }], 'dist');
+      await openPanes(config, project.dir, [{ name: 'distribute', command: agentCommand(config, model, prompt, project.dir), delay: 0 }], 'dist');
       return { ok: true, message: t('main.launched', { project: project.name, model: model.label, prompt }) };
     }
 
@@ -160,7 +218,7 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
       // 창을 여는 동안 또 눌러도 막히게 먼저 적는다. 못 띄웠으면 지운다
       launching.set(key, Date.now() + LAUNCH_GRACE_MS);
       try {
-        await openPanes(config, project.dir, [{ name: 'audit', command: agentCommand(config, model, prompt), delay: 0 }], 'audit');
+        await openPanes(config, project.dir, [{ name: 'audit', command: agentCommand(config, model, prompt, project.dir), delay: 0 }], 'audit');
       } catch (error) {
         launching.delete(key);
         throw error;
@@ -186,7 +244,7 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
     if (agents.length === 0) return fail(t('main.noWorkers', { folder: round.folder }));
     const panes = agents.map((agent, index) => ({
       name: agent.name,
-      command: agentCommand(config, model, `/start ${agent.name} ${round.path}`),
+      command: agentCommand(config, model, `/start ${agent.name} ${round.path}`, project.dir),
       delay: index * config.staggerSeconds,
     }));
     const keys = agents.map((agent) => workerKey(project.name, round.round, agent.name));

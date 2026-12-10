@@ -13,6 +13,13 @@ CLAUDE.local.md
 # 새 개발용 파일(인수인계 · 검증 스크립트 · 작업 메모)을 만들면 여기에 넣는다
 docs/인수인계.md
 docs/검증도구/
+# 개발 규칙 · TODO · harness · 설계 문서(261210 Windows 설계)
+CLAUDE.md
+docs/TODO.md
+docs/harness/
+docs/windows-설계.md
+# 배포 절차("배포해" 지시 때 따른다)
+docs/배포.md
 # 웹 홍보 지침 · 게시글 초안
 web-marketing/
 # README 실제 화면의 가리기 전 원본(비공개 프로젝트 이름 · 경로 · 코드가 보인다)

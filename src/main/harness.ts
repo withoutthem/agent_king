@@ -26,8 +26,14 @@ const RECENT_DAYS = 3;
 const yymmdd = (date: Date): string =>
   `${String(date.getFullYear() % 100).padStart(2, '0')}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
 
+/** Windows 경로를 견줄 꼴로 — `\` 를 `/` 로, 끝 `/` 를 떼고, 드라이브 글자 · 대소문자 차이를 없앤다 */
+const windowsPathKey = (path: string): string => path.normalize('NFC').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+
 /** 한글 폴더 이름은 NFC · NFD 가 섞일 수 있어 맞춰 견준다 */
-const samePath = (a: string, b: string): boolean => a.normalize('NFC').replace(/\/+$/, '') === b.normalize('NFC').replace(/\/+$/, '');
+export const samePath = (a: string, b: string): boolean => {
+  if (process.platform === 'win32') return windowsPathKey(a) === windowsPathKey(b);
+  return a.normalize('NFC').replace(/\/+$/, '') === b.normalize('NFC').replace(/\/+$/, '');
+};
 
 /** harness 경로 → 수정 시각 · 「Progress」 마지막 줄. 파일이 바뀌었을 때만 다시 읽는다 */
 const reportCache = new Map<string, { mtimeMs: number; line: string | null }>();

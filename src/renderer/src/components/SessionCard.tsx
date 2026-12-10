@@ -1,7 +1,9 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { keyframes } from '@emotion/react';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import BoltOutlined from '@mui/icons-material/BoltOutlined';
 import ChatBubbleOutline from '@mui/icons-material/ChatBubbleOutlineOutlined';
+import CheckCircle from '@mui/icons-material/CheckCircle';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import PowerSettingsNew from '@mui/icons-material/PowerSettingsNew';
@@ -152,7 +154,21 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
           <Box sx={{ flex: 1 }} />
           <Chip size="small" color={state.color} label={state.label} />
           <Tooltip title={t('card.quit')}>
-            <IconButton size="small" onClick={onKill} sx={{ p: '2px', color: 'text.secondary', '&:hover': { color: 'error.main' } }}>
+            <IconButton
+              size="small"
+              onClick={onKill}
+              sx={{
+                p: '2px',
+                color: 'text.secondary',
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: '50%',
+                // 위는 밝게, 아래는 어둡게 그림자를 줘서 살짝 튀어나와 보이게 한다
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 1px 2px rgba(0,0,0,0.35)',
+                '&:hover': { color: 'error.main', borderColor: 'error.main' },
+                '&:active': { boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.35)' },
+              }}
+            >
               <PowerSettingsNew sx={{ fontSize: 15 }} />
             </IconButton>
           </Tooltip>
@@ -194,9 +210,34 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
   );
 }
 
-/** /check 보내기 — zellij 칸 안의 세션만 된다 */
+// 누른 순간 — 쑥 들어갔다가 크게 튀어나온다
+const pressPop = keyframes`
+  0% { transform: scale(1); }
+  30% { transform: scale(0.6); }
+  65% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+`;
+// 누른 순간 — 초록 고리가 퍼져 나가며 사라진다
+const ringOut = keyframes`
+  0% { box-shadow: 0 0 0 0 rgba(102, 187, 106, 0.7); }
+  100% { box-shadow: 0 0 0 8px rgba(102, 187, 106, 0); }
+`;
+/** 누른 뒤 초록 체크를 보여 주는 시간(ms) */
+const SENT_SHOW_MS = 1500;
+
+/** /check 보내기 — zellij 칸 안의 세션만 된다. 누르면 잠깐 초록 체크로 바뀐다 */
 export function SendCheckButton({ session, onClick }: { session: AgentSession; onClick: () => void }) {
   const { t } = useTranslation();
+  const [sent, setSent] = useState(false);
+  useEffect(() => {
+    if (!sent) return;
+    const timer = setTimeout(() => setSent(false), SENT_SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [sent]);
+  const handleClick = () => {
+    setSent(true);
+    onClick();
+  };
   const tip = session.zellij
     ? t(session.state === 'busy' ? 'card.sendCheckQueued' : 'card.sendCheck', { pane: session.zellij })
     : t('card.sendCheckUnavailable');
@@ -204,8 +245,21 @@ export function SendCheckButton({ session, onClick }: { session: AgentSession; o
     <Tooltip title={tip}>
       {/* 꺼진 버튼에도 설명이 뜨게 span 으로 감싼다 */}
       <span>
-        <IconButton size="small" disabled={!session.zellij} onClick={onClick} sx={{ p: '1px', color: 'info.main' }}>
-          <FactCheckOutlined sx={{ fontSize: 15 }} />
+        <IconButton
+          size="small"
+          disabled={!session.zellij}
+          onClick={handleClick}
+          sx={{
+            p: '1px',
+            color: sent ? 'success.main' : 'info.main',
+            ...(sent && { animation: `${ringOut} 0.6s ease-out` }),
+          }}
+        >
+          {sent ? (
+            <CheckCircle sx={{ fontSize: 15, animation: `${pressPop} 0.4s ease-out` }} />
+          ) : (
+            <FactCheckOutlined sx={{ fontSize: 15 }} />
+          )}
         </IconButton>
       </span>
     </Tooltip>

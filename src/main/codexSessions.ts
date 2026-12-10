@@ -6,7 +6,8 @@ import type { AgentSession } from '../shared/types';
 import { Conversation } from './conversation';
 import { arr, obj, oneLine, str, time, type Json } from './json';
 import { JsonlTail } from './jsonlTail';
-import { listOpenFiles, type ProcessInfo } from './processes';
+import { samePath } from './harness';
+import { listOpenFiles, programName, type OpenFiles, type ProcessInfo } from './processes';
 import { zellijSessionOf } from './zellij';
 
 /*
@@ -15,6 +16,7 @@ import { zellijSessionOf } from './zellij';
  * - 대화 기록: ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl. 첫 줄(session_meta)에 폴더 · 만든 시각이 있다.
  *   프로세스가 기록을 열어 두지 않았으면 같은 폴더에서 그 프로세스가 뜬 뒤 만든 기록으로 짝짓는다
  *   (그 기록이 만들어지기 직전에 뜬 프로세스의 것으로 보되 프로세스마다 처음 기록 하나만 — 몇 초 간격으로 띄운 Worker 도, 끝난 Codex 의 기록도 섞이지 않는다).
+ *   Windows 는 lsof 가 없어 이 보장이 약하다 — matchRolloutsWindows 주석 참고.
  */
 
 const CODEX_SESSIONS_DIR = join(homedir(), '.codex', 'sessions');
@@ -35,8 +37,26 @@ interface RolloutMeta {
 /** 사용자가 띄운 codex CLI — ChatGPT 앱 안의 codex 와 app-server 같은 서버 프로세스는 뺀다 */
 const isCodexCli = (running: ProcessInfo | undefined): boolean => {
   if (!running) return false;
+  // Windows: 첫 낱말이 "C:\…\codex.exe" 꼴 — programName 이 따옴표 · .exe 를 뗀다. .app/ 검사는 macOS 전용이라 뺀다
+  // 확인 필요 W7: npm 설치본에서 node 가 띄우는 실제 실행 파일 이름이 codex.exe 인지
+  if (process.platform === 'win32') return programName(running.args) === 'codex' && !/\s(app-server|exec-server|mcp-server)\b/.test(running.args);
   const program = running.args.split(' ')[0];
   return basename(program) === 'codex' && !program.includes('.app/') && !/\s(app-server|exec-server|mcp-server)\b/.test(running.args);
+};
+
+/** 명령줄의 작업 폴더 인자 `-C X` · `--cd X` · `--cd=X`. X 는 큰따옴표 · 작은따옴표로 감쌀 수 있다 */
+const CD_ARG = /(?:^|\s)(?:-C\s+|--cd(?:\s+|=))("[^"]*"|'[^']*'|\S+)/;
+
+/**
+ * 명령줄에서 작업 폴더를 읽는다(Windows 전용 — lsof 가 없어 cwd 를 여기서 얻는다). 없으면 null.
+ * 예: `codex.exe -C "C:\a b"` → `C:\a b`, `codex.exe --cd=C:\a` → `C:\a`
+ * 확인 필요 W7: PowerShell · npm(node) 을 거친 뒤 실제 명령줄에 남는 -C 의 따옴표 모양
+ */
+const cdArgOf = (args: string): string | null => {
+  const value = CD_ARG.exec(args)?.[1];
+  if (!value) return null;
+  const unquoted = /^(["']).*\1$/.test(value) ? value.slice(1, -1) : value;
+  return unquoted || null;
 };
 
 const readFirstLine = (path: string): Json | null => {
@@ -166,6 +186,7 @@ export class CodexWatcher {
     const openFiles = await listOpenFiles(clis.map((running) => running.pid));
     const cwdOf = (pid: number): string | null => openFiles.get(pid)?.cwd ?? null;
     const rollouts = this.matchRollouts(clis, openFiles, cwdOf);
+    if (process.platform === 'win32') this.fillCwdWindows(clis, rollouts, openFiles);
 
     const sessions: AgentSession[] = [];
     for (const running of clis) {
@@ -207,6 +228,7 @@ export class CodexWatcher {
     openFiles: Map<number, { files: string[] }>,
     cwdOf: (pid: number) => string | null,
   ): Map<number, string> {
+    if (process.platform === 'win32') return this.matchRolloutsWindows(clis);
     const matched = new Map<number, string>();
 
     // 1) 열어 둔 기록
@@ -233,6 +255,50 @@ export class CodexWatcher {
       if (owner && !matched.has(owner.pid)) matched.set(owner.pid, meta.path);
     }
     return matched;
+  }
+
+  /**
+   * Windows 짝짓기 — lsof 가 없어 열어 둔 기록(1번)은 못 찾으므로 2번 규칙만 쓴다.
+   * 명령줄에 -C 폴더가 있으면 기록 폴더와 견주고, 없으면 폴더 조건 없이 시작 시각만 본다.
+   * 아직 짝이 없는 프로세스 중에서, 폴더가 맞는 프로세스를 먼저 고른다 — -C 없는 Codex 가 나중에 떠도 짝 없는 Worker 의 기록을 가로채지 않게.
+   * 한계(설계 §3-3, macOS 와 다르다):
+   * - 폴더가 맞는 Worker 가 이미 짝이 있으면 그 폴더의 뒤 기록(/new · 끝난 Codex 의 것)이 -C 없는 Codex 에 붙을 수 있다.
+   * - 같은 -C 폴더의 Worker 끼리는 시작 시각으로만 가른다 — 기록이 다음 Worker 가 뜬 뒤에 생기면 서로 바뀌어 붙는다.
+   */
+  private matchRolloutsWindows(clis: ProcessInfo[]): Map<number, string> {
+    const matched = new Map<number, string>();
+    const earliest = Math.min(...clis.map((running) => running.startedAt));
+    for (const meta of this.recentRollouts(earliest).sort((a, b) => a.createdAt - b.createdAt)) {
+      let owner: ProcessInfo | null = null; // -C 폴더가 기록 폴더와 같은 프로세스
+      let guess: ProcessInfo | null = null; // -C 가 없어 폴더를 모르는 프로세스
+      for (const running of clis) {
+        // 이미 짝지은 프로세스는 후보에서 뺀다 — 같은 폴더의 다른 Codex 가 받을 기록을 막지 않게
+        if (matched.has(running.pid) || running.startedAt > meta.createdAt + START_SLACK_MS) continue;
+        const cd = cdArgOf(running.args);
+        if (cd === null) {
+          if (!guess || running.startedAt > guess.startedAt) guess = running;
+        } else if (samePath(cd, meta.cwd)) {
+          // 확인 필요 W7: 기록 첫 줄 cwd 가 `\\?\C:\…` 꼴이면 samePath 가 다르다고 본다
+          if (!owner || running.startedAt > owner.startedAt) owner = running;
+        }
+      }
+      const chosen = owner ?? guess;
+      if (chosen) matched.set(chosen.pid, meta.path);
+    }
+    return matched;
+  }
+
+  /**
+   * Windows 는 lsof 가 없어 openFiles 가 비어 있다(cwd 를 모른다).
+   * 명령줄 -C 폴더 → 짝지은 기록 첫 줄의 폴더 차례로 cwd 를 채워, read 의 다음 줄들이 macOS 와 똑같이 쓰게 한다.
+   * 둘 다 없으면(첫 명령 전 · AgentKing 밖에서 띄운 Codex) 비워 두어 세션에서 빠진다 — 설계 §3-3 c 의 한계.
+   */
+  private fillCwdWindows(clis: ProcessInfo[], rollouts: Map<number, string>, openFiles: Map<number, OpenFiles>): void {
+    for (const running of clis) {
+      const rollout = rollouts.get(running.pid);
+      const cwd = cdArgOf(running.args) ?? (rollout ? this.metas.get(rollout)?.cwd : null) ?? null;
+      if (cwd) openFiles.set(running.pid, { cwd, files: [] });
+    }
   }
 
   /** since(ms) 날짜부터 오늘까지 폴더의 codex CLI 기록. 최대 LOOKBACK_DAYS 일 */

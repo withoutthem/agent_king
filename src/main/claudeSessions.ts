@@ -64,12 +64,17 @@ const readSessionFile = (path: string): SessionFile | null => {
   };
 };
 
+/*
+ * Windows: procStart 는 .NET ticks 글로 보고됐고 listProcesses 의 lstart 도 ticks 글이라 그대로 견준다(docs/windows-설계.md §3-2).
+ * 확인 필요 W4: 정밀도가 달라(끝자리 반올림 등) 완전 일치가 깨지면 win32 에서만 10ms(100000 ticks) 이내를 같다고 본다 — 실기 결과를 보고 정한다.
+ */
 const sameStart = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
 
 /** 세션 파일의 프로세스가 아직 떠 있다 — pid 가 다른 프로그램에 다시 쓰였으면 시작 시각이 달라 걸러진다 */
 const isAlive = (session: SessionFile, processes: Map<number, ProcessInfo>): boolean => {
   const running = processes.get(session.pid);
   if (!running) return false;
+  // procStart 없는 옛 판정의 \bclaude\b 는 Windows 의 `C:\…\claude.exe` 에도 맞는다(261210 node 로 확인)
   return session.procStart ? sameStart(running.lstart, session.procStart) : /\bclaude\b/.test(running.args);
 };
 

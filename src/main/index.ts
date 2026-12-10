@@ -1,7 +1,7 @@
 // 언어를 가장 먼저 초기화한다 — 다른 모듈이 글을 만들기 전에
 import './i18n';
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron';
 import { t } from 'i18next';
 import { isResting } from '../shared/session';
 import type { LaunchRequest, Snapshot } from '../shared/types';
@@ -16,6 +16,9 @@ import { focusSession, resumeSessions, sendCheck } from './zellij';
 
 /** 감시 주기 */
 const POLL_MS = 2000;
+
+// Windows 알림은 앱 ID 가 있어야 뜬다 — whenReady 전에 한 번. 값은 electron-builder.yml 의 appId 와 같아야 한다
+if (process.platform === 'win32') app.setAppUserModelId('local.agentking');
 
 const monitor = new Monitor();
 let mainWindow: BrowserWindow | null = null;
@@ -57,8 +60,10 @@ function createWindow(): void {
  * - Dock 아이콘: 개발 실행은 Electron 기본 아이콘으로 뜬다. 패키징본은 electron-builder 가 build/icon.icns 를 넣는다.
  */
 function applyBranding(): void {
+  // 앱 이름 메뉴(appMenu)는 macOS 전용 — Windows 에서는 뺀다
+  const appMenu: MenuItemConstructorOptions[] = process.platform === 'win32' ? [] : [{ role: 'appMenu' }];
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'fileMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' }]),
+    Menu.buildFromTemplate([...appMenu, { role: 'fileMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' }]),
   );
   app.setAboutPanelOptions({ applicationName: 'AgentKing', applicationVersion: app.getVersion(), version: '' });
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'build/icon.png'));

@@ -1,12 +1,31 @@
 import { execFile } from 'node:child_process';
+import path from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
+/**
+ * 명령줄의 프로그램 이름 — 첫 낱말(큰따옴표로 시작하면 다음 큰따옴표까지)의 파일 이름에서 끝의 .exe 를 뗀다.
+ * 예: `"C:\Program Files\x\codex.exe" -m a` → `codex`, `/opt/homebrew/bin/zellij --server /tmp/z/s` → `zellij`
+ * path.win32.basename 은 / 와 \ 를 모두 나눔표로 본다 — macOS 경로도 같은 함수로 자른다.
+ */
+export function programName(args: string): string {
+  const line = args.trim();
+  let first: string;
+  if (line.startsWith('"')) {
+    const end = line.indexOf('"', 1);
+    first = end === -1 ? line.slice(1) : line.slice(1, end);
+  } else {
+    first = line.split(/\s+/)[0];
+  }
+  return path.win32.basename(first).replace(/\.exe$/i, '');
+}
+
 export interface ProcessInfo {
   pid: number;
   ppid: number;
-  /** ps 의 lstart 를 UTC 로 받은 글(예: "Tue Dec  8 07:42:15 2026") — Claude 세션 파일의 procStart 와 같은 꼴 */
+  /** ps 의 lstart 를 UTC 로 받은 글(예: "Tue Dec  8 07:42:15 2026") — Claude 세션 파일의 procStart 와 같은 꼴.
+   *  Windows 는 생성 시각 .NET ticks(UTC) 10진 글(예: "639147170176297300") */
   lstart: string;
   startedAt: number;
   /** 명령 줄 전체 */
@@ -27,6 +46,7 @@ const DYING = /[EZ]/;
 
 /** 이 맥에서 도는 프로세스(끝나는 중 · 좀비는 뺀다). pid → 정보 */
 export async function listProcesses(): Promise<Map<number, ProcessInfo>> {
+  if (process.platform === 'win32') return listProcessesWindows();
   // TZ=UTC: Claude 세션 파일의 procStart 가 UTC 로 적혀 있어 같은 꼴로 받는다. -ww: 명령 줄을 자르지 않는다
   const { stdout } = await run('/bin/ps', ['-axww', '-o', 'pid=,ppid=,stat=,lstart=,args='], {
     env: { ...process.env, TZ: 'UTC', LC_ALL: 'C' },
@@ -44,6 +64,58 @@ export async function listProcesses(): Promise<Map<number, ProcessInfo>> {
   return processes;
 }
 
+/*
+ * Windows 프로세스 목록 — PowerShell 한 번으로 Win32_Process 를 JSON 으로 받는다(docs/windows-설계.md §3-1).
+ * t 는 ticks 를 글로 낸다 — JSON 숫자로 내면 2^53 을 넘어 끝자리가 깨진다.
+ * OutputEncoding 을 UTF8 로 두지 않으면 PowerShell 5.1 이 콘솔 코드 페이지로 내 한글 경로가 깨진다.
+ * CreationDate 가 빈 프로세스(System Idle Process 등)는 t 를 null 로 낸다 — 빈 값에 메서드를 부르면 오류로 끝 코드가 1 이 되어 목록 전체가 실패한다.
+ * 끝나는 중 · 좀비 걸러내기(DYING)는 Windows 에 해당하는 것이 없어 하지 않는다.
+ * 확인 필요 W6: 2초마다 PowerShell 을 띄우는 시간 · CPU 부담.
+ */
+const WINDOWS_PS_SCRIPT =
+  '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
+  'Get-CimInstance Win32_Process | ForEach-Object { [pscustomobject]@{ ' +
+  'p=$_.ProcessId; pp=$_.ParentProcessId; ' +
+  't=$(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().Ticks.ToString() } else { $null }); ' +
+  'a=$_.CommandLine } } | ' +
+  'ConvertTo-Json -Compress';
+
+/** 0001-01-01 부터 1970-01-01 까지의 .NET ticks(100ns) */
+const UNIX_EPOCH_TICKS = 621355968000000000n;
+
+async function listProcessesWindows(): Promise<Map<number, ProcessInfo>> {
+  // windowsHide — 콘솔 없는 앱(설치본)이 2초마다 PowerShell 을 띄울 때 콘솔 창이 번쩍 뜨지 않게 숨긴다
+  const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_PS_SCRIPT], {
+    maxBuffer: 32 * 1024 * 1024,
+    windowsHide: true,
+  });
+  return parseWindowsProcesses(stdout);
+}
+
+interface WindowsProcessRow {
+  p: number;
+  pp: number;
+  t: string | null;
+  a: string | null;
+}
+
+/** listProcessesWindows 의 JSON 출력 → pid → 정보. 명령줄이 없는(권한 없는 시스템) 프로세스는 뺀다 */
+export function parseWindowsProcesses(json: string): Map<number, ProcessInfo> {
+  const processes = new Map<number, ProcessInfo>();
+  // [Text.Encoding]::UTF8 은 맨 앞에 BOM 을 낼 수 있어 뗀다
+  const text = json.replace(/^﻿/, '').trim();
+  if (text === '') return processes;
+  const parsed = JSON.parse(text) as WindowsProcessRow | WindowsProcessRow[];
+  // 결과가 하나면 ConvertTo-Json 이 배열이 아닌 객체를 낸다
+  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  for (const row of rows) {
+    if (row.a == null || row.t == null) continue;
+    const startedAt = Number((BigInt(row.t) - UNIX_EPOCH_TICKS) / 10000n);
+    processes.set(row.p, { pid: row.p, ppid: row.pp, lstart: row.t, startedAt, args: row.a });
+  }
+  return processes;
+}
+
 export interface OpenFiles {
   cwd: string | null;
   files: string[];
@@ -51,6 +123,8 @@ export interface OpenFiles {
 
 /** 프로세스마다 작업 폴더와 열어 둔 파일. 한 번의 lsof 로 읽는다 */
 export async function listOpenFiles(pids: number[]): Promise<Map<number, OpenFiles>> {
+  // Windows 는 lsof 대체가 없다 — 빈 결과를 받는 쪽(docs/windows-설계.md §3-3)이 따로 짝짓는다
+  if (process.platform === 'win32') return new Map();
   const result = new Map<number, OpenFiles>();
   if (pids.length === 0) return result;
 

@@ -54,13 +54,31 @@ const waitExit = async (targets: Target[], ms: number): Promise<Target[]> => {
   return running;
 };
 
+/*
+ * Windows 의 kill 은 정상 종료 신호가 아니다 — 어느 신호든 즉시 강제 종료(TerminateProcess)라 기다림이 뜻이 없다(docs/windows-설계.md §3-7, D3).
+ * 바로 끝내고 사라졌는지만 본다. forced 는 0 으로 둔다(알림의 "강제 종료 N" 이 늘 뜨지 않게).
+ * 확인 필요 W6: waitExit 는 250ms 쉬고 listProcesses(PowerShell 한 번)를 부르기를 최대 4번 한다 — PowerShell 이 느리면 기다림이 1초보다 길어진다.
+ */
+const terminateWindows = async (targets: Target[]): Promise<{ forced: number; alive: Target[] }> => {
+  const signaled = targets.filter((target) => signal(target.pid, 'SIGKILL'));
+  return { forced: 0, alive: await waitExit(signaled, KILL_WAIT_MS) };
+};
+
 /** SIGTERM → 3초 기다림 → 남은 것 SIGKILL. 강제 종료한 수와 그래도 남은 것을 돌려준다 */
 const terminate = async (targets: Target[]): Promise<{ forced: number; alive: Target[] }> => {
+  if (process.platform === 'win32') return terminateWindows(targets);
   const signaled = targets.filter((target) => signal(target.pid, 'SIGTERM'));
   const stubborn = await waitExit(signaled, GRACE_MS);
   for (const target of stubborn) signal(target.pid, 'SIGKILL');
   return { forced: stubborn.length, alive: await waitExit(stubborn, KILL_WAIT_MS) };
 };
+
+/**
+ * Windows 는 부모가 끝나도 자식의 ppid 를 그대로 두고, 그 pid 를 다른 프로세스에 다시 준다.
+ * 그래서 부모보다 먼저 뜬 '자식'은 예전 부모의 고아다 — 하위로 보면 관계없는 프로그램까지 끝낸다.
+ */
+const isStaleChild = (child: ProcessInfo, parent: ProcessInfo | undefined): boolean =>
+  process.platform === 'win32' && (!parent || child.startedAt < parent.startedAt);
 
 /** roots 아래 모든 하위 프로세스(roots 자신은 빼고, 겹치지 않게) */
 const descendantsOf = (roots: number[], processes: Map<number, ProcessInfo>): Target[] => {
@@ -72,6 +90,7 @@ const descendantsOf = (roots: number[], processes: Map<number, ProcessInfo>): Ta
     const parent = queue.shift();
     for (const child of all) {
       if (child.ppid !== parent || seen.has(child.pid)) continue;
+      if (parent !== undefined && isStaleChild(child, processes.get(parent))) continue;
       seen.add(child.pid);
       queue.push(child.pid);
       found.push({ pid: child.pid, lstart: child.lstart });
