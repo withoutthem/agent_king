@@ -1,18 +1,25 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { t } from 'i18next';
 import type { AgentSession, HarnessAgent, HarnessRound, ProjectView } from '../shared/types';
 import type { ProjectConfig } from './config';
 import { oneLine } from './json';
 
 /*
- * harness 차수 읽기 — {저장소}/{harness 폴더}/{YYMMDD-N차}/{이름}Agent.md.
- * Worker 가 끝나면 파일 이름에, /audit 이 끝나면 폴더 이름에 (종료) 가 붙는다. /audit 은 차수 폴더에 검수보고서.html 도 만든다.
+ * harness 차수 읽기 — {저장소}/{harness 폴더}/{YYMMDD-rN}/{이름}Agent.md.
+ * Worker 가 끝나면 파일 이름에, /audit 이 끝나면 폴더 이름에 (done) 이 붙는다. /audit 은 차수 폴더에 audit-report.html 도 만든다.
+ * 옛 한국어 규약(YYMMDD-N차 · (종료) · 검수보고서.html · ## 작업 요약보고)도 그대로 읽는다 — 이미 만든 harness 기록이 깨지지 않게.
  */
 
-/** 261208-2차 · 261208-2차(종료) · 261019(차수 없는 옛 폴더) */
-const ROUND_FOLDER = /^(\d{6})(?:-(\d+)차)?(\(종료\))?$/;
-const AGENT_FILE = /^([A-Za-z0-9_]+Agent)(\(종료\))?\.md$/;
-const REPORT_FILE = '검수보고서.html';
+/** 261210-r2 · 261210-r2(done) · 옛 261208-2차 · 261208-2차(종료) · 261019(차수 없는 옛 폴더). 차수 번호는 2번 · 3번 묶음 중 하나에 든다 */
+const ROUND_FOLDER = /^(\d{6})(?:-r(\d+)|-(\d+)차)?(\(done\)|\(종료\))?$/;
+const AGENT_FILE = /^([A-Za-z0-9_]+Agent)(\(done\)|\(종료\))?\.md$/;
+/** 끝 딱지 — 폴더 이름에서 떼어 차수 이름을 만든다 */
+const CLOSED_MARK = /\((?:done|종료)\)$/;
+/** 검수보고서 파일 — 앞의 것부터 찾는다 */
+const REPORT_FILES = ['audit-report.html', '검수보고서.html'];
+/** Worker 가 단계마다 한 줄씩 쓰는 절 */
+const PROGRESS_HEADINGS = ['## Progress', '## 작업 요약보고'];
 /** 오늘을 포함해 며칠 안의 차수가 보이는가 — 3이면 오늘 · 어제 · 그제 */
 const RECENT_DAYS = 3;
 
@@ -22,10 +29,10 @@ const yymmdd = (date: Date): string =>
 /** 한글 폴더 이름은 NFC · NFD 가 섞일 수 있어 맞춰 견준다 */
 const samePath = (a: string, b: string): boolean => a.normalize('NFC').replace(/\/+$/, '') === b.normalize('NFC').replace(/\/+$/, '');
 
-/** harness 경로 → 수정 시각 · 「작업 요약보고」 마지막 줄. 파일이 바뀌었을 때만 다시 읽는다 */
+/** harness 경로 → 수정 시각 · 「Progress」 마지막 줄. 파일이 바뀌었을 때만 다시 읽는다 */
 const reportCache = new Map<string, { mtimeMs: number; line: string | null }>();
 
-/** 「작업 요약보고」 절의 마지막 `- ` 줄. Worker 가 단계마다 한 줄씩 쓴다 */
+/** 「## Progress」(옛 「## 작업 요약보고」) 절의 마지막 `- ` 줄. Worker 가 단계마다 한 줄씩 쓴다 */
 const lastReportOf = (file: string): string | null => {
   try {
     const { mtimeMs } = statSync(file);
@@ -35,13 +42,13 @@ const lastReportOf = (file: string): string | null => {
     let line: string | null = null;
     let inSection = false;
     for (const text of readFileSync(file, 'utf8').split('\n')) {
-      if (text.startsWith('## ')) inSection = text.startsWith('## 작업 요약보고');
+      if (text.startsWith('## ')) inSection = PROGRESS_HEADINGS.some((heading) => text.startsWith(heading));
       else if (inSection && text.startsWith('- ')) line = oneLine(text.slice(2), 200);
     }
     reportCache.set(file, { mtimeMs, line });
     return line;
   } catch {
-    return null; // 그사이 (종료) 로 이름이 바뀌었다 — 다음 주기에 새 이름으로 읽는다
+    return null; // 그사이 (done) 으로 이름이 바뀌었다 — 다음 주기에 새 이름으로 읽는다
   }
 };
 
@@ -66,10 +73,10 @@ const readAgents = (folderDir: string, roundPath: string, workers: AgentSession[
   return agents.sort((a, b) => a.name.localeCompare(b.name));
 };
 
-/** /audit 인자 → 차수 이름(예: docs/harness/261208-2차(종료) → 261208-2차). 인자가 없으면 빈 글 */
+/** /audit 인자 → 차수 이름(예: docs/harness/261210-r2(done) → 261210-r2). 인자가 없으면 빈 글 */
 const auditTarget = (args: string): string => {
   const first = args.split(/\s+/)[0] ?? '';
-  return first ? basename(first).replace(/\(종료\)$/, '').normalize('NFC') : '';
+  return first ? basename(first).normalize('NFC').replace(CLOSED_MARK, '') : '';
 };
 
 export function readProject(project: ProjectConfig, sessions: AgentSession[]): ProjectView {
@@ -89,7 +96,7 @@ export function readProject(project: ProjectConfig, sessions: AgentSession[]): P
   try {
     folders = readdirSync(harnessDir);
   } catch {
-    view.error = existsSync(project.dir) ? 'harness 폴더가 없습니다' : '저장소 폴더가 없습니다';
+    view.error = existsSync(project.dir) ? t('main.harnessMissing') : t('main.repoMissing');
     return view;
   }
 
@@ -99,23 +106,26 @@ export function readProject(project: ProjectConfig, sessions: AgentSession[]): P
   const workers = local.filter((session) => session.harness);
 
   for (const folder of folders) {
-    const match = ROUND_FOLDER.exec(folder.normalize('NFC'));
+    const name = folder.normalize('NFC');
+    const match = ROUND_FOLDER.exec(name);
     if (!match) continue;
-    const [, date, number, closedMark] = match;
+    const [, date, englishNumber, koreanNumber, closedMark] = match;
+    const number = englishNumber ?? koreanNumber;
     const closed = Boolean(closedMark);
     // 검수가 끝난 차수는 오늘 것만 보인다
     if (date < oldest || (closed && date !== today)) continue;
 
     const path = `${project.harness}/${folder}`;
     const dir = join(harnessDir, folder);
+    const report = REPORT_FILES.map((file) => join(dir, file)).find((file) => existsSync(file));
     const round: HarnessRound = {
       folder,
-      round: number ? `${date}-${number}차` : date,
+      round: name.replace(CLOSED_MARK, ''),
       path,
       dir,
       closed,
       ready: false,
-      report: existsSync(join(dir, REPORT_FILE)) ? join(dir, REPORT_FILE) : null,
+      report: report ?? null,
       auditSessionId: null,
       agents: readAgents(dir, path, workers),
     };

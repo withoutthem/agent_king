@@ -6,8 +6,10 @@ import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import PowerSettingsNew from '@mui/icons-material/PowerSettingsNew';
 import { Box, Card, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { AgentSession } from '../../../shared/types';
-import { checkStatus, elapsed, lastSegment, shortPath } from '../format';
+import { ago, checkStatus, elapsed, lastSegment, running, shortPath } from '../format';
 import { Character } from './Character';
 
 interface RowProps {
@@ -86,8 +88,8 @@ const taskText = (session: AgentSession): string | null => {
     const { agent, folder } = session.harness;
     return folder ? `Worker · ${agent} · ${lastSegment(folder)}` : `Worker · ${agent}`;
   }
-  if (session.task?.kind === 'distribute') return `분배 · /distribute ${session.task.args}`.trim();
-  if (session.task?.kind === 'audit') return `검수 · ${session.task.args || '가장 오래된 열린 차수'}`;
+  if (session.task?.kind === 'distribute') return t('card.distributeTask', { args: session.task.args }).trim();
+  if (session.task?.kind === 'audit') return t('card.auditTask', { target: session.task.args || t('card.oldestOpenRound') });
   return null;
 };
 
@@ -104,18 +106,19 @@ interface Props {
 }
 
 export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Props) {
+  const { t } = useTranslation();
   const busy = session.state === 'busy';
   const activityTime = elapsed(session.activity.at, now);
   const promptTime = elapsed(session.lastPrompt?.at ?? null, now);
   const checkTime = elapsed(session.check?.at ?? null, now);
   const task = taskText(session);
   const state = session.error
-    ? { label: '에러로 멈춤', color: 'error' as const, border: 'error.main' }
+    ? { label: t('state.error'), color: 'error' as const, border: 'error.main' }
     : session.waiting
-      ? { label: '확인 필요', color: 'warning' as const, border: 'warning.main' }
+      ? { label: t('state.waiting'), color: 'warning' as const, border: 'warning.main' }
       : busy
-        ? { label: '일하는 중', color: 'success' as const, border: 'success.dark' }
-        : { label: '쉬는 중', color: 'default' as const, border: 'divider' };
+        ? { label: t('state.working'), color: 'success' as const, border: 'success.dark' }
+        : { label: t('state.idle'), color: 'default' as const, border: 'divider' };
   // zellij 칸에서 도는 세션만 누르면 그 창으로 간다
   const focusable = session.zellij !== null;
   // 카드 안 버튼을 눌렀거나 글자를 끌어 골랐을 때는 가지 않는다
@@ -148,7 +151,7 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
           </Typography>
           <Box sx={{ flex: 1 }} />
           <Chip size="small" color={state.color} label={state.label} />
-          <Tooltip title="세션 종료">
+          <Tooltip title={t('card.quit')}>
             <IconButton size="small" onClick={onKill} sx={{ p: '2px', color: 'text.secondary', '&:hover': { color: 'error.main' } }}>
               <PowerSettingsNew sx={{ fontSize: 15 }} />
             </IconButton>
@@ -159,28 +162,28 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
             <HighlightAgents text={session.title} />
           </Typography>
         )}
-        <Row icon={<FolderOutlined />} label="폴더" text={shortPath(session.cwd)} />
+        <Row icon={<FolderOutlined />} label={t('card.folder')} text={shortPath(session.cwd)} />
         <Row
           icon={<BoltOutlined />}
-          label="지금"
+          label={t('card.now')}
           text={session.error?.text ?? session.activity.text}
-          meta={activityTime === '방금' ? activityTime : activityTime && `${activityTime}째`}
+          meta={running(activityTime)}
         />
         <Row
           icon={<ChatBubbleOutline />}
-          label="마지막 명령"
-          text={session.lastPrompt?.text ?? '아직 없음'}
-          meta={promptTime && `${promptTime} 전`}
+          label={t('card.lastCommand')}
+          text={session.lastPrompt?.text ?? t('card.none')}
+          meta={ago(promptTime)}
           twoLines
         />
-        {task && <Row icon={<AssignmentOutlined />} label="맡은 일" text={task} />}
+        {task && <Row icon={<AssignmentOutlined />} label={t('card.task')} text={task} />}
         {/* Worker 는 /check 를 안 했어도 보내기 버튼과 함께 보인다 */}
         {(session.harness || session.check) && (
           <Row
             icon={<FactCheckOutlined />}
             label="/check"
-            text={session.check ? checkStatus(session.check, busy).label : '아직 안 함'}
-            meta={checkTime && `${checkTime} 전`}
+            text={session.check ? checkStatus(session.check, busy).label : t('check.notYet')}
+            meta={ago(checkTime)}
             // 통과는 초록, 결함은 빨강 굵은 글
             strongColor={session.check?.result === 'pass' ? 'success.main' : session.check?.result === 'fail' ? 'error.main' : undefined}
             end={session.harness && <SendCheckButton session={session} onClick={onSendCheck} />}
@@ -193,9 +196,10 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
 
 /** /check 보내기 — zellij 칸 안의 세션만 된다 */
 export function SendCheckButton({ session, onClick }: { session: AgentSession; onClick: () => void }) {
+  const { t } = useTranslation();
   const tip = session.zellij
-    ? `/check 보내기 — zellij ${session.zellij} 칸에 입력합니다${session.state === 'busy' ? '(일하는 중이면 줄 세워 뒀다가 처리)' : ''}`
-    : 'zellij 칸 밖에서 도는 세션이라 보낼 수 없습니다 — 그 창에서 직접 입력하세요';
+    ? t(session.state === 'busy' ? 'card.sendCheckQueued' : 'card.sendCheck', { pane: session.zellij })
+    : t('card.sendCheckUnavailable');
   return (
     <Tooltip title={tip}>
       {/* 꺼진 버튼에도 설명이 뜨게 span 으로 감싼다 */}

@@ -1,70 +1,71 @@
 ---
 name: audit
-description: "차수 정밀 검수. /audit [차수] — harness 기준으로 Worker 변경을 검수하고, 차수 폴더에 결과와 사용자 결정을 담은 HTML 보고서를 만든다. 차수를 안 주면 가장 오래된 미종료 차수."
-argument-hint: "[차수 폴더 이름 또는 경로]"
+description: "In-depth round audit. /audit [round] — audits Worker changes against their harness files and writes an HTML report with the results and user decisions in the round folder. Without a round, takes the oldest round not yet done."
+argument-hint: "[round folder name or path]"
 disable-model-invocation: true
 effort: xhigh
 ---
 
-# /audit [차수]
+# /audit [round]
 
-차수의 harness 가 모두 `(종료)` 된 뒤 **새 세션**에서 쓴다. 이 세션 작업만 빠르게 보려면 `/check`.
+Use it in a **new session** after every harness in the round is `(done)`. To quickly look at only this session's work, use `/check`.
+The done mark is `(done)`; the older mark `(종료)` means the same. Older round folders named `-N차` have the same round number as `-rN`.
 
-## 1. 범위 잡기
-- 프로젝트 규칙 파일(AGENTS.md 또는 CLAUDE.md)과 그 「AI 작업 설정」을 읽는다. 사용자 이름이 필요한데 찾지 못하면 묻고 멈춘다.
-- 대상 폴더
-  - 인자가 있으면 harness 위치 아래 `{인자}` 또는 `{인자}(종료)` 폴더(경로를 통째로 줘도 된다).
-  - 없으면 내 harness 폴더의 하위 폴더를 오래된 순(날짜, 같은 날이면 차수 번호를 수로 견준다 — `261209-10차` 는 `261209-9차` 뒤)으로 보고, 이름에 `(종료)` 가 없는 첫 폴더. 없으면 "검수할 차수가 없습니다" 하고 끝낸다.
-- 폴더 안 harness 가 모두 `(종료)` 인지 본다. 아니면 남은 Agent 이름을 알리고 멈춘다(아직 고치는 중인 파일을 건드리게 된다).
-- harness 마다 「범위」 · 「소유 파일」 · 「사용자 결정」 · 「사고처리」 · 「완료 기준」 · 「종료보고」를 읽는다. 사용자 결정 · 사고처리에 적힌 의도적 선택은 지적이 아니다.
-- 대상 목록 = 각 harness 의 「종료보고 › 파일별」 + 「소유 파일」. 이것을 `git diff HEAD --stat` · `git ls-files --others --exclude-standard` 와 대조한다.
-  - 목록에 있는데 diff 에 없음 → 보고 누락 · 되돌림 · 도중 커밋일 수 있다. `git log --since` 로 차수 시간대 커밋에 들어갔는지, 파일 내용이 종료보고와 맞는지 확인한다.
-  - diff 에 있는데 목록에 없음 → 차수 밖 변경(이전 미커밋 · 다른 세션)일 수 있다. 고치지 않고 보고만 한다.
+## 1. Set the scope
+- Read the project rules file (AGENTS.md or CLAUDE.md) and its "AI work settings" section (titled `AI work settings` or `AI 작업 설정`). If the user name is needed and you cannot find it, ask and stop.
+- Target folder
+  - With an argument, the `{argument}` · `{argument}(done)` · `{argument}(종료)` folder under the harness location (a full path also works).
+  - Without one, list the subfolders of my harness folder oldest first (by date; on the same day, compare round numbers as numbers — `261209-r10` comes after `261209-r9`), and take the first one with no done mark in the name. If there is none, say "No round to audit" and finish.
+- Check that every harness in the folder is done. If not, tell the user which Agents remain and stop (you would touch files still being edited).
+- For each harness, read "Scope" · "Owned files" · "User decisions" · "Incident log" · "Done criteria" · "Final report". Intended choices written in user decisions · incident log are not findings.
+- Target list = each harness's "Final report › By file" + "Owned files". Compare it with `git diff HEAD --stat` · `git ls-files --others --exclude-standard`.
+  - In the list but not in the diff → the report may be missing something, a change may have been reverted, or it may have been committed midway. Check with `git log --since` whether it went into a commit during the round, and whether the file content matches the final report.
+  - In the diff but not in the list → it may be a change outside the round (earlier uncommitted work · another session). Do not fix it; only report it.
 
-## 2. 검수 — 작성 과정을 보지 않은 리뷰어
-- 대상이 작으면(대략 파일 10개 이하) 직접 본다. 보는 기준은 `harness-reviewer` 정의(아래)의 「보는 것」과 같다.
-- 크면 리뷰어를 한 응답에 병렬로 띄운다.
-  - Claude Code: `harness-reviewer` 서브에이전트(읽기 전용 도구만 가진다).
-  - Codex: spawn_agent 에 `.claude/agents/harness-reviewer.md` 의 본문을 지시로 준다(저장소에 없으면 `~/.claude/agents/harness-reviewer.md`).
-  - 갈래마다 하나 + 이음새 전담 하나(여러 갈래가 같이 건드린 파일 · 공유 계약 · 한 화면이나 흐름에 모이는 변경).
-  - 갈래가 많으면(서브에이전트 동시 실행 한도 기본 20) 소유 파일이 가까운 갈래끼리 묶어 리뷰어 하나에 2~3 갈래씩 준다.
-- 리뷰어에게 주는 것: harness 경로(스펙) · 대상 파일 목록 · diff 파일 경로 · 규칙 파일 위치. diff 는 `git diff HEAD -- {파일들}` 을 임시 폴더(스크래치패드가 있으면 그곳)의 `.patch` 파일로 저장해 준다. 내 추측이나 결론은 주지 않는다.
-- 리뷰어 결과를 모두 받아 확인하기 전에는 "완료" 라고 말하지 않는다.
+## 2. Audit — a reviewer who did not see the writing
+- If the target is small (roughly 10 files or fewer), look at it yourself. Use the same criteria as "What to look at" in the `harness-reviewer` definition (below).
+- If it is large, launch reviewers in parallel in one response.
+  - Claude Code: the `harness-reviewer` subagent (has read-only tools only).
+  - Codex: give spawn_agent the body of `.claude/agents/harness-reviewer.md` as the instruction (if it is not in the repository, `~/.claude/agents/harness-reviewer.md`).
+  - One per group + one for the seams (files several groups touched · shared contracts · changes that meet in one screen or flow).
+  - If there are many groups (the default subagent concurrency limit is 20), bundle groups with nearby owned files and give each reviewer 2–3 groups.
+- Give reviewers: the harness path (spec) · the target file list · the diff file path · the rules file location. Save `git diff HEAD -- {files}` as a `.patch` file in a temp folder (the scratchpad, if there is one). Do not give them your guesses or conclusions.
+- Do not say "done" before you have received and checked every reviewer result.
 
-## 3. 확인
-- 받은 지적은 코드를 직접 열어 사실인지 확인한다. 근거가 약하거나 스타일 · 취향이면 버린다.
-- 각 harness 「완료 기준」의 검사 명령을 차수 전체 상태에서 다시 돌린다(같은 명령은 한 번). Agent 변경이 섞인 뒤에도 통과하는지 본다. 실기 확인 항목을 직접 볼 수 없으면 "미확인" 으로 둔다.
-- TODO 닫기를 확인한다: 각 harness 「범위」의 TODO 줄이 닫는 법대로 닫혔는지 `grep -n` 으로 그 줄만 본다. 끝났는데 열려 있거나, 안 끝났는데 닫혔으면 지적이다.
-- 기록을 확인한다: harness 마다 「작업 요약보고」 · 「종료보고」(파일별 · 검증)가 비어 있지 않은지 본다. 비어 있으면 지적이다.
+## 3. Confirm
+- Confirm each finding by opening the code yourself. Drop it if the evidence is weak or it is style · taste.
+- Rerun each harness's "Done criteria" check commands on the whole round's state (each command once). Check that they still pass with all Agents' changes mixed. If you cannot see a hands-on confirm item yourself, leave it "unconfirmed".
+- Check TODO closing: with `grep -n`, look only at each harness's "Scope" TODO lines to see they were closed by the closing rule. A finished line still open, or an unfinished line closed, is a finding.
+- Check the logs: for each harness, `## Progress` · `## Final report` (by file · verification) must not be empty. Empty ones are findings.
 
-## 4. 고치기
-- 이번 검수에서 수정 여부를 결정해야 하면 아래 방식으로 같은 차수에 `review` 보고서를 만든다. 심각도 순으로 문제 · 근거 · 각 선택의 결과를 적는다. 보고서 링크를 주고, 사용자가 HTML에서 선택해 복사한 답을 받을 때까지 해당 수정은 기다린다. 사용자가 이미 정한 것은 다시 묻지 않는다.
-- 편집은 「AI 작업 설정」의 편집 도구로 한다. 차수 밖 변경은 고치지 않는다.
-- 확인된 미해결 결함은 내 TODO에 한 줄 기록한다. 다음 차수의 제품 결정은 최종 보고서에서 묻고, 결정 전에는 특정 선택지를 TODO로 확정하지 않는다.
-- 고친 뒤 관련 검사를 다시 돌린다. 고친 범위가 넓으면 고친 부분만 리뷰어 하나에 다시 보인다.
+## 4. Fix
+- If this audit needs a decision on whether to fix something, make a `review` report in the same round as below. Write the problem · evidence · result of each choice, by severity. Give the report link and wait on that fix until the user sends back the answer they chose and copied in the HTML. Do not ask again what the user has already decided.
+- Edit with the editing tool in "AI work settings". Do not fix changes outside the round.
+- Record each confirmed unresolved defect as one line in my TODO. Ask about next-round product decisions in the final report, and do not fix a particular option into the TODO before the decision.
+- After fixing, rerun the related checks. If the fix was wide, show only the fixed parts to one reviewer again.
 
-## 5. 보고 · 마무리
-- 한국어로, 비개발자도 읽게 harness별 판정과 근거, 검사 명령과 결과(미실행 사유 포함), 고친 것과 남은 위험을 정리한다.
-- 아래가 모두 끝났을 때만 차수 폴더 이름 끝에 `(종료)` 를 붙인다. 예: `mv "{harness 위치}/261121-2차" "{harness 위치}/261121-2차(종료)"` 뒤 `ls` 로 바뀐 이름을 확인한다.
-  - 리뷰어 결과를 모두 받아 확인했다 · 고른 지적을 고쳤다 · 못 고친 것을 TODO 에 올렸다 · 검사가 다시 통과했다
-  - 미확인이 남았으면 `review` 보고서에 목록과 차수 종료 여부를 올리고 사용자의 결정을 받는다.
-  - 하나라도 남았으면 붙이지 않고 남은 것을 알린다.
-- harness 파일 이름의 `(종료)` 는 건드리지 않는다.
-- 종료 조건을 충족하면 차수 안에 `final` 보고서를 생성한 뒤 폴더를 닫는다. 이미 닫힌 차수는 그 위치에서 갱신한다. 최종 경로의 `검수보고서.html`을 확인하고 채팅에는 링크와 핵심 결과를 전한다. 폴더를 닫았으면 마지막에 "정밀 검증 완벽하게 완료" 라고 말한다.
+## 5. Report · wrap up
+- In the language the user writes in, so non-developers can read it: the verdict and evidence per harness, the check commands and results (including why any were not run), what was fixed and the remaining risks.
+- Add `(done)` to the end of the round folder name only when all of the below are finished. E.g. `mv "{harness location}/261121-r2" "{harness location}/261121-r2(done)"`, then confirm the new name with `ls`.
+  - Received and checked every reviewer result · fixed the chosen findings · put what could not be fixed in the TODO · checks pass again
+  - If unconfirmed items remain, put the list and whether to close the round in a `review` report and get the user's decision.
+  - If anything remains, do not add the mark; say what remains.
+- Do not touch the done marks in harness file names.
+- When the closing conditions are met, generate the `final` report in the round, then close the folder. For a round already closed, update it in place. Check `audit-report.html` at the final path, and give the link and key results in chat. If you closed the folder, end with "In-depth audit fully complete".
 
-## HTML 보고서 생성
-- 프로젝트의 `.claude/skills/audit/` 리소스를 우선 사용하고, 없으면 이 스킬 설치 폴더를 쓴다. 고정 양식은 읽거나 다시 작성할 필요가 없다. 편집 도구로 임시 폴더에 아래 구조의 JSON만 작성한다. 빈 목록은 빈 배열로 둔다.
+## Generating the HTML report
+- Use the project's `.claude/skills/audit/` resources first; otherwise this skill's install folder. There is no need to read or rewrite the fixed template. With the editing tool, write only a JSON file with the structure below in a temp folder. Empty lists are empty arrays.
 
 ```json
 {
-  "summary": "이번 검수 결과를 한두 문장으로",
-  "harnesses": [{"name":"Agent 이름","status":"일치","detail":"판정 근거"}],
-  "checks": [{"name":"검사 명령 또는 실기 항목","status":"통과","detail":"결과 또는 미실행 사유"}],
-  "fixes": ["실제 수정과 효과"],
-  "risks": ["남은 위험과 영향"],
-  "decisions": [{"question":"사용자가 정할 사항","context":"대상 TODO 또는 파일과 선택이 필요한 이유","options":["구체적인 선택과 결과"]}]
+  "summary": "this audit's result in one or two sentences",
+  "harnesses": [{"name":"Agent name","status":"match","detail":"evidence for the verdict"}],
+  "checks": [{"name":"check command or hands-on item","status":"pass","detail":"result, or why it was not run"}],
+  "fixes": ["actual fix and its effect"],
+  "risks": ["remaining risk and impact"],
+  "decisions": [{"question":"what the user must decide","context":"target TODO or file, and why a choice is needed","options":["a concrete choice and its result"]}]
 }
 ```
 
-- harness 판정은 일치 · 불일치 · 미확인, 검사는 통과 · 실패 · 미실행 중 하나다. `review`에는 지금 승인이 필요한 것만, `final`에는 다음 차수로 넘길 실제 결정만 넣는다. 미실행 항목과 이미 내린 종료 결정도 결과에 명시한다. 결정이 없어도 최종 HTML을 만든다.
-- 저장소 루트에서 `node "{스킬 폴더}/scripts/render-report.mjs" "{대상 차수 폴더}" "{임시 JSON 경로}" review` 또는 마지막 인자 `final`로 실행한다. 생성 실패 시 입력을 바로잡고 다시 실행한다. 보고서는 해당 차수의 `검수보고서.html` 한 파일이며, 입력 JSON은 차수 밖에 둔다.
+- A harness verdict is one of match · mismatch · unconfirmed; a check is one of pass · fail · not run. Put in `review` only what needs approval now, and in `final` only real decisions to carry into the next round. State unrun items and closing decisions already made in the results too. Make the final HTML even when there are no decisions.
+- From the repository root, run `node "{skill folder}/scripts/render-report.mjs" "{target round folder}" "{temp JSON path}" review`, or with `final` as the last argument. If generation fails, correct the input and run again. The report is one file, `audit-report.html` in that round (leave an older `검수보고서.html` there as it is); keep the input JSON outside the round.

@@ -1,6 +1,7 @@
 import { Chip, Tooltip } from '@mui/material';
 import type { CheckState } from '../../../shared/types';
-import { checkStatus, elapsed } from '../format';
+import { t } from 'i18next';
+import { ago, checkStatus, elapsed } from '../format';
 
 interface Props {
   check: CheckState | null;
@@ -15,7 +16,7 @@ export function CheckBadge({ check, busy, now }: Props) {
   const status = checkStatus(check, busy);
   const time = elapsed(check.at, now);
   return (
-    <Tooltip title={time && time !== '방금' ? `${status.detail} · ${time} 전` : status.detail}>
+    <Tooltip title={time && time !== t('time.justNow') ? `${status.detail} · ${ago(time)}` : status.detail}>
       <Chip size="small" variant="outlined" color={status.color} label={status.label} sx={{ flexShrink: 0 }} />
     </Tooltip>
   );

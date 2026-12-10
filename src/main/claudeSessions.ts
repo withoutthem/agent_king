@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
+import { t } from 'i18next';
 import type { AgentSession, SessionState } from '../shared/types';
 import { Conversation } from './conversation';
 import { arr, num, obj, oneLine, str, time, type Json } from './json';
@@ -79,7 +80,7 @@ const ASK_TOOL = 'AskUserQuestion';
 const describeTool = (name: string, input: Json): string => {
   if (name === ASK_TOOL) {
     const question = str(obj(arr(input.questions)[0])?.question);
-    return question ? `질문 · ${oneLine(question, 120)}` : '질문';
+    return question ? `${t('activity.asking')} · ${oneLine(question, 120)}` : t('activity.asking');
   }
   const file = str(input.file_path) ?? str(input.notebook_path);
   if (file) return `${name} · ${basename(file)}`;
@@ -145,14 +146,14 @@ const applyAssistant = (entry: Json, at: number | null, conversation: Conversati
     const text = arr(obj(entry.message)?.content)
       .map((block) => str(obj(block)?.text) ?? '')
       .join(' ');
-    conversation.failed(text || 'API 오류', at, entry.error === RETRYABLE_ERROR);
+    conversation.failed(text || t('activity.apiError'), at, entry.error === RETRYABLE_ERROR);
     return;
   }
   for (const block of arr(obj(entry.message)?.content)) {
     const part = obj(block);
     if (!part) continue;
     if (part.type === 'thinking' || part.type === 'redacted_thinking') {
-      conversation.event('생각 중', at);
+      conversation.event(t('activity.thinking'), at);
     } else if (part.type === 'text') {
       const text = str(part.text)?.trim();
       if (text) conversation.reply(text, at);
@@ -233,7 +234,7 @@ export class ClaudeWatcher {
         title: conversation?.title ?? null,
         activity: conversation
           ? conversation.activity(state, session.statusUpdatedAt)
-          : { text: state === 'busy' ? '작업 중' : '입력 대기', at: session.statusUpdatedAt },
+          : { text: state === 'busy' ? t('activity.working') : t('activity.waitingInput'), at: session.statusUpdatedAt },
         lastPrompt: conversation?.lastPrompt ?? null,
         harness: conversation?.harness ?? null,
         task: conversation?.task ?? null,

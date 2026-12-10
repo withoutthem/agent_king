@@ -1,4 +1,5 @@
 import { Box, Button, Stack, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { isResting } from '../../../shared/session';
 import type { AgentSession } from '../../../shared/types';
 import { lastSegment, shortPath } from '../format';
@@ -33,8 +34,9 @@ interface Props {
 }
 
 export function SessionBoard({ sessions, filter, now, onKill, onSendCheck, onFocus }: Props) {
+  const { t } = useTranslation();
   if (sessions.length === 0) {
-    return <Typography sx={{ color: 'text.secondary', p: 3 }}>떠 있는 Claude Code · Codex 세션이 없습니다.</Typography>;
+    return <Typography sx={{ color: 'text.secondary', p: 3 }}>{t('board.empty')}</Typography>;
   }
 
   // 폴더 버튼(모두 종료 · 쉬는 세션 종료)은 거르기와 상관없이 그 폴더 세션 전부를 본다
@@ -42,7 +44,7 @@ export function SessionBoard({ sessions, filter, now, onKill, onSendCheck, onFoc
     .map(([cwd, group]) => ({ cwd, group, shown: group.filter((session) => matches(session, filter)) }))
     .filter(({ shown }) => shown.length > 0);
   if (groups.length === 0) {
-    return <Typography sx={{ color: 'text.secondary', p: 3 }}>고른 조건에 맞는 세션이 없습니다. 머리 줄의 칩을 다시 누르면 전부 보입니다.</Typography>;
+    return <Typography sx={{ color: 'text.secondary', p: 3 }}>{t('board.noMatch')}</Typography>;
   }
 
   return (
@@ -64,18 +66,20 @@ export function SessionBoard({ sessions, filter, now, onKill, onSendCheck, onFoc
                 size="small"
                 color="error"
                 sx={{ py: 0, minWidth: 0 }}
-                onClick={() => onKill({ title: `${shortPath(cwd)} — 세션 ${group.length}개 종료`, sessions: group })}
+                onClick={() => onKill({ title: t('board.quitFolderTitle', { folder: shortPath(cwd), count: group.length }), sessions: group })}
               >
-                이 폴더 모두 종료
+                {t('board.quitFolder')}
               </Button>
               <Button
                 size="small"
                 color="error"
                 sx={{ py: 0, minWidth: 0 }}
                 disabled={resting.length === 0}
-                onClick={() => onKill({ title: `${shortPath(cwd)} — 쉬는 세션 ${resting.length}개 종료`, sessions: resting, restingOnly: true })}
+                onClick={() =>
+                  onKill({ title: t('board.quitIdleTitle', { folder: shortPath(cwd), count: resting.length }), sessions: resting, restingOnly: true })
+                }
               >
-                쉬는 세션 종료
+                {t('board.quitIdle')}
               </Button>
             </Stack>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 1 }}>
@@ -84,7 +88,7 @@ export function SessionBoard({ sessions, filter, now, onKill, onSendCheck, onFoc
                   key={session.id}
                   session={session}
                   now={now}
-                  onKill={() => onKill({ title: `${session.name} 종료`, sessions: [session] })}
+                  onKill={() => onKill({ title: t('board.quitOneTitle', { name: session.name }), sessions: [session] })}
                   onSendCheck={() => onSendCheck(session.id)}
                   onFocus={() => onFocus(session.id)}
                 />

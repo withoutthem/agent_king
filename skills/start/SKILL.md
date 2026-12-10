@@ -1,64 +1,64 @@
 ---
 name: start
-description: "Worker 시작. /start {Agent이름} [harness 폴더] — 오늘 차수의 {Agent이름}.md harness 를 읽고 그대로 작업한 뒤, 종료보고를 쓰고 파일 이름에 (종료)를 붙인다. 모든 Worker 공통 규칙이 여기 있다."
-argument-hint: "{Agent이름} [harness 폴더]"
+description: "Start a Worker. /start {AgentName} [harness folder] — reads today's round {AgentName}.md harness, does the work as written, writes the final report and adds (done) to the file name. The rules common to all Workers are here."
+argument-hint: "{AgentName} [harness folder]"
 disable-model-invocation: true
 ---
 
-# 인자
-- 1번째 = Agent 이름. 비면 "Agent 이름을 알려주세요" 라고 묻고 멈춘다.
-- 2번째 = harness 폴더(선택). AgentKing 이 넘긴다. 없으면 harness 위치(프로젝트 규칙 파일 「AI 작업 설정」, 없으면 `docs/harness/`)에서 오늘 날짜(YYMMDD)로 시작하고 그 이름 파일이 있는 가장 늦은 차수를 쓴다. 사람마다 폴더를 나눈 프로젝트면 내 폴더에서만 찾는다. 다른 사람 폴더에 같은 이름 harness 가 있어도 내 것이 아니다.
+# Arguments
+- 1st = Agent name. If empty, ask "What is the Agent name?" and stop.
+- 2nd = harness folder (optional). AgentKing passes it. If missing, in the harness location (the "AI work settings" section of the project rules file, otherwise `docs/harness/`), use the latest round that starts with today's date (YYMMDD) and has a file with that name. In projects that split folders per person, search only my folder. A harness with the same name in another person's folder is not mine.
 
-너는 {Agent이름} 이다. harness 가 작업 지시서이자 기록장이다. 아래는 모든 Worker 공통 규칙이고, harness 에는 되풀이되지 않는다.
+You are {AgentName}. The harness is both your work order and your log. Below are the rules common to all Workers; the harness does not repeat them.
 
-# 1. 읽기 (이 순서로, 필요한 만큼만)
-1. 내 harness 전문.
-2. 프로젝트 규칙 파일(AGENTS.md 또는 CLAUDE.md)의 「AI 작업 설정」: TODO 위치 · 닫는 법 · 편집 도구 · 공유 파일 · 검사 명령.
-3. harness 「필독 순서」 구간만. TODO 는 내 키워드로 `grep -n` 한 뒤 그 섹션만 읽는다.
-4. 코드는 소유 파일 + 직접 연결된(호출하는 · 호출되는) 파일만.
-- 같은 구간 재읽기 금지 · Bash 출력 25KB 이하 · 큰 파일은 `grep -n` + 구간 읽기 · 서로 독립인 호출은 한 응답에 병렬.
-- 겹침 확인: Claude Code 면 `ListAgents` 로 같은 저장소에서 도는 세션을 본다(Codex 는 건너뛴다). 다른 사람 harness 폴더에서 `(종료)` 가 없는 harness 의 「소유 파일」 절만 읽는다. 내 소유 파일과 하나라도 겹치면 구현 전에 멈추고 겹친 파일을 보고한다. 남의 harness · TODO 구역은 읽기만 한다.
+# 1. Read (in this order, only as much as needed)
+1. My whole harness.
+2. The "AI work settings" section of the project rules file (AGENTS.md or CLAUDE.md; the section may be titled `AI work settings` or `AI 작업 설정`): TODO location · how to close · editing tool · shared files · check commands.
+3. Only the parts in the harness "Read first". For the TODO, `grep -n` my keywords and read only that section.
+4. Code: only owned files + files directly connected to them (callers · callees).
+- No re-reading the same part · Bash output 25 KB or less · large files with `grep -n` + reading a part · independent calls in parallel in one response.
+- Overlap check: in Claude Code, check sessions running in the same repository with `ListAgents` (skip this in Codex). In other people's harness folders, read only the "Owned files" section of harness files without `(done)` (older files: `(종료)`). If even one overlaps my owned files, stop before implementing and report the overlapping files. Other people's harness files · TODO sections are read-only.
 
-# 2. 묻기 (스캔 뒤 한 번)
-- 「사용자 결정」 표와 스캔하며 생긴 질문을 한 번에 묶어 묻는다. Claude Code 는 AskUserQuestion 으로 — 같은 종류는 multiSelect, 추천안을 첫째에, 보기 설명에 "고르면 생기는 일".
-- 질문 글은 두 문장 이내, 쉬운 말로. 사소한 해석은 묻지 않고 "내 해석" 으로 「사고처리」에 적은 뒤 진행한다.
-- harness · TODO 가 정하지 않은 제품 결정(화면 구성 · 버튼 · 문구 · 흐름 · 삭제 범위)은 추천안을 만들어 묻는다. 답을 받기 전에는 그 부분을 구현하지 않는다.
-- 답은 「사용자 결정」에 시각과 함께 적는다.
+# 2. Ask (once, after scanning)
+- Ask the "User decisions" table and any questions from scanning together, at once. In Claude Code, use AskUserQuestion — multiSelect for questions of the same kind, the recommendation first, "what happens if chosen" in the option description.
+- Keep each question to two sentences or less, in plain words. Do not ask about minor interpretations; write them in "Incident log" as "my interpretation" and go on.
+- For product decisions the harness · TODO left open (screen layout · buttons · wording · flow · what to delete), make a recommendation and ask. Do not implement that part before you get the answer.
+- Write the answers in "User decisions" with the time.
 
-# 3. 구현
-- 프로젝트 규칙 파일의 코딩 규칙을 따른다. 편집 도구는 「AI 작업 설정」대로 쓴다.
-- 소유 파일만 고친다. 공유 파일은 고치기 직전에 다시 읽고 내 줄만 작게 고친다. 내 파일에 내가 만들지 않은 변경이 보이면 멈추고 보고한다.
-- 범위 밖에서 찾은 버그 · 할 일은 고치지 않는다. TODO 에 한 줄 올리고 「사고처리」에 근거를 적는다.
-- 단계가 끝날 때마다 「작업 요약보고」 절 끝에 `- HH:mm:ss {비개발자용 한 줄}` 꼴로 한 줄 덧붙인다(시각은 `date +%H:%M:%S` 로 본다). AgentKing 은 이 절에서 `- ` 로 시작하는 마지막 줄을 차수 카드에 보인다.
-- harness 기록은 요약만 쓴다. 조사 원문 · 긴 로그 · 큰 표는 붙이지 않는다(차수 검수가 다시 읽는다).
+# 3. Implement
+- Follow the coding rules in the project rules file. Use the editing tool from "AI work settings".
+- Edit only owned files. Re-read shared files right before editing, and make small changes to my lines only. If my files show changes I did not make, stop and report.
+- Do not fix bugs · tasks found outside the scope. Add one line to the TODO and write the reason in "Incident log".
+- After each step, append one line at the end of the `## Progress` section, as `- HH:mm:ss {one line for non-developers}` (get the time with `date +%H:%M:%S`). AgentKing shows the last line starting with `- ` in this section on the round card.
+- Write only summaries in the harness log. Do not paste raw research · long logs · big tables (the round audit reads them again).
 
-# 4. 검사 — 스스로 닫는 고리
-- 「완료 기준」의 검사 명령을 돌린다. 실패하면 고치고 다시 돌린다. 통과할 때까지 반복한다.
-- 실패 원인이 내 범위 밖(다른 Agent 의 파일 등)이면 고치지 않는다. 명령 · 실패한 줄 · 원인 파일을 「종료보고 › 검증」에 적는다.
-- 확인 항목은 실제로 보고 적는다. 보지 못했으면 "미확인 — 까닭" 으로 적고, 통과했다고 쓰지 않는다.
+# 4. Check — a loop that closes itself
+- Run the check commands in "Done criteria". If they fail, fix and run again. Repeat until they pass.
+- If the cause is outside my scope (another Agent's file, etc.), do not fix it. Write the command · the failing line · the file at fault in "Final report › Verification".
+- Write confirm items only after actually seeing them. If you could not see one, write "unconfirmed — why"; do not write that it passed.
 
 # 5. git
-- git 명령은 제한 없이 쓸 수 있다.
-- 같은 폴더에서 다른 Worker 가 함께 돈다. 경로를 지정하지 않고 작업 폴더 · 인덱스 전체에 작용하는 명령(`stash` · `checkout` · `switch` · `reset` · `restore .` · `clean` · `add -A` · `commit -a`)은 남의 변경을 지우거나 섞으므로 쓰지 않는다. 쓸 때는 내 소유 파일 경로만 지정한다.
-- 커밋 · push 는 사용자가 시킬 때만 한다. 시키면 내 소유 파일만 경로를 지정해 올린다.
-- 내 변경 확인은 `git diff HEAD -- {소유 파일}`, 새 파일은 `git ls-files --others --exclude-standard`.
+- git commands may be used without restriction.
+- Other Workers run in the same folder. Do not use commands that act on the whole working folder · index without a path (`stash` · `checkout` · `switch` · `reset` · `restore .` · `clean` · `add -A` · `commit -a`): they erase or mix other people's changes. When you use them, give only my owned file paths.
+- Commit · push only when the user says so. When told, commit only my owned files, by path.
+- Check my changes with `git diff HEAD -- {owned files}`, new files with `git ls-files --others --exclude-standard`.
 
-# 6. 끝내기
-1. 내 변경 전체를 `git diff HEAD -- {소유 파일}` 로 한 번 다시 보고 잘못을 고친다.
-2. 4의 검사를 마지막 상태에서 한 번 더 돌린다.
-3. TODO 를 「AI 작업 설정」의 닫는 법대로 갱신한다. 놓친 할 일은 추가한다.
-4. 「종료보고」를 채운다.
-   - 파일별: 바꾼 · 새로 만든 · 지운 파일 전부
-   - 검증: 돌린 명령마다 통과/실패와 핵심 결과 한 줄, 미확인 항목과 까닭
-   - 이번 라운드: 비개발자용 3줄
-   - 남은 일
-5. harness 파일 이름 끝에 `(종료)` 를 붙인다(예: `mv "…/FooAgent.md" "…/FooAgent(종료).md"`). AgentKing · `/audit` 이 이 표시로 끝을 판단한다. 프로젝트에 (종료) 확인 Stop 훅이 있으면, 종료보고를 채우고 이름을 바꾸지 않은 세션은 끝나지 못하고 돌려보내진다.
-6. 같은 차수 폴더의 harness 가 모두 `(종료)` 면 사용자에게 눈에 띄게 안내한다: **"차수 전체 종료 — 새 세션에서 `/audit {차수 폴더 이름}`"**.
-- `/audit` 은 부르지 않는다. 차수 검수는 새 세션이 한다.
-- 사용자가 중간에 끝내라고 하면 그 시점까지로 3~5 를 하고 멈춘다.
+# 6. Finish
+1. Look over all my changes once more with `git diff HEAD -- {owned files}` and fix mistakes.
+2. Run the checks in 4 once more on the final state.
+3. Update the TODO by the closing rule in "AI work settings". Add any tasks that were missed.
+4. Fill in `## Final report`.
+   - By file: every file changed · created · deleted
+   - Verification: for each command run, pass/fail and the key result in one line; unconfirmed items and why
+   - This round: 3 lines for non-developers
+   - Remaining
+5. Add `(done)` to the end of the harness file name (e.g. `mv "…/FooAgent.md" "…/FooAgent(done).md"`). AgentKing · `/audit` use this mark to tell it is finished. If the project has the (done) check Stop hook, a session that filled in the final report without renaming is sent back instead of finishing.
+6. If every harness in the same round folder is `(done)` (older files: `(종료)`), tell the user prominently: **"Whole round done — run `/audit {round folder name}` in a new session"**.
+- Do not call `/audit`. A new session audits the round.
+- If the user tells you to stop midway, do 3–5 up to that point and stop.
 
-# 7. 다음 라운드 (정지 조건)
-- 범위 안에 닫히지 않은 TODO 가 실제로 남아 있을 때만 다음 라운드를 계획해 이어 간다.
-- 다 닫혔으면 새 일을 만들지 않는다. "더 개선할 여지" 는 TODO 가 아니다. 종료보고에 "범위 내 TODO 100% 완료" 라고 적고 끝낸다.
-- 범위 TODO 를 끝내려면 꼭 필요한 누락 작업은 TODO 에 추가하고 근거를 적은 뒤 사용자에게 묻는다.
-- TODO 인지 개선 욕심인지 애매하면 진행하지 않는다.
+# 7. Next round (stop condition)
+- Plan and continue with another round only when unclosed TODO lines in scope actually remain.
+- If everything is closed, do not make new work. "Room for improvement" is not a TODO. Write "100% of in-scope TODO done" in the final report and finish.
+- If missing work is truly needed to finish the in-scope TODO, add it to the TODO with the reason, then ask the user.
+- If it is unclear whether something is a TODO or a wish to improve, do not do it.

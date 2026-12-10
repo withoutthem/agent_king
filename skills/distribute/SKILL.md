@@ -1,115 +1,116 @@
 ---
 name: distribute
-description: "/distribute N [의도] — 내 TODO 구역의 열린 줄을 소유 파일이 겹치지 않는 Worker 갈래 정확히 N개로 나누고 harness 를 N개 만든다. N 자리가 '추천하는 Agent수' 같은 글이면 N 을 스스로 정한다. 코드 · TODO 는 고치지 않는다."
-argument-hint: "N(또는 추천하는 Agent수) [분배 의도]"
+description: "/distribute N [intent] — splits the open lines of my TODO section into exactly N Worker groups whose owned files do not overlap, and writes N harness files. If N is text such as 'recommended number of Agents', decides N itself. Does not edit code or the TODO."
+argument-hint: "N (or 'recommended number of Agents') [distribution intent]"
 disable-model-invocation: true
 effort: xhigh
 ---
 
-# /distribute N [의도]
+# /distribute N [intent]
 
-내 TODO 를 Worker 갈래로 나눠 harness 파일을 만든다. 분배만 한다 — 코드 · TODO 는 고치지 않는다.
-Worker 수에는 상한이 없다. 20개든 그 이상이든 N 그대로 만든다.
+Splits my TODO into Worker groups and writes harness files. Distribution only — it does not edit code or the TODO.
+There is no upper limit on the number of Workers. 20 or more, make exactly N.
 
-## 1. 인자 · 프로젝트 값
-- `$ARGUMENTS` 가 1 이상 정수로 시작하면 그 수 N = 만들 harness 수다. **정확히 N개**를 만든다. 뒤의 글(예: `frontend 위주`)은 분배 의도로 반영한다.
-- 정수로 시작하지 않으면 글 전체를 읽는다. Worker 수를 맡기는 말(예: `추천하는 Agent수` · `알아서`)이면 N 을 스스로 정한다 — 4의 기준(소유 파일 겹침 없음 · 비슷한 갈래 크기)을 지키는 알맞은 수. 나머지 글은 분배 의도로 반영하고, 정한 N 과 까닭을 마무리 보고에 적는다. AgentKing 분배 창의 Worker 수 칸은 이렇게 글을 받는다.
-- 인자가 없거나 Worker 수를 알 수 없으면 "몇 개로 나눌까요?" 라고 묻고 멈춘다.
-- 프로젝트 규칙 파일(AGENTS.md 또는 CLAUDE.md)의 「AI 작업 설정」을 읽는다: 사용자 이름 · TODO 위치 · harness 위치 · 편집 도구 · 검사 명령. 이 스킬과 다르면 그 절이 우선한다. 절이 없으면 TODO 위치를 묻고 멈춘다.
-- 사람마다 구역 · 폴더를 나눈 프로젝트인데 사용자 이름을 못 찾으면 이름을 묻고 멈춘다.
-- 오늘 날짜 `YYMMDD` 는 `date +%y%m%d` 로 본다.
+## 1. Arguments · project values
+- If `$ARGUMENTS` starts with an integer of 1 or more, that number N = the number of harness files to make. Make **exactly N**. Text after it (e.g. `mostly frontend`) is the distribution intent.
+- If it does not start with an integer, read the whole text. If it leaves the Worker count to you (e.g. `recommended number of Agents` · `your call`), decide N yourself — a suitable number that keeps the rules in 4 (no owned-file overlap · similar group sizes). Treat the rest of the text as the distribution intent, and put the chosen N and why in the final report. The Worker count field in the AgentKing distribute window passes text this way.
+- If there is no argument or the Worker count cannot be worked out, ask "How many groups?" and stop.
+- Read the "AI work settings" section of the project rules file (AGENTS.md or CLAUDE.md; the section may be titled `AI work settings` or `AI 작업 설정`): user name · TODO location · harness location · editing tool · check commands. Where it differs from this skill, the section wins. If there is no such section, ask for the TODO location and stop.
+- If the project splits sections · folders per person and you cannot find the user name, ask for it and stop.
+- Get today's date `YYMMDD` with `date +%y%m%d`.
 
-## 2. 대상 줄 모으기
-- TODO 는 통째로 읽지 않는다. `grep -n '^## '` 로 구역 줄 번호를 잡고 내 구역만 읽는다. 구역 안 `### 공통 완료 기준` 이 있으면 같이 읽는다.
-- 대상 = 맨 앞이 `- [ ]` 이고 내용이 있는 줄. 들여쓴 하위 줄은 부모 줄에 딸린다. `- [x]` 줄 · 내용이 빈 줄은 버린다.
-- 대상이 0줄이면 "분배할 줄이 없습니다" 라고 말하고 멈춘다(파일을 만들지 않는다).
-- 대상 줄에 차례로 T1, T2 … 번호를 붙인다. 배정표 · harness · 보고에 이 번호를 쓴다.
+## 2. Collect target lines
+- Do not read the whole TODO. Find section line numbers with `grep -n '^## '` and read only my section. If my section has `### Common done criteria` (or `### 공통 완료 기준`), read it too.
+- Target = a line that starts with `- [ ]` and has content. Indented sub-lines belong to their parent line. Drop `- [x]` lines and empty lines.
+- If there are 0 target lines, say "No lines to distribute" and stop (make no files).
+- Number the target lines T1, T2 … in order. Use these numbers in the assignment table · harness · report.
 
-## 3. 이미 도는 일과 겹치지 않기
-- harness 위치 아래 모든 사람 폴더에서 이름에 `(종료)` 가 없는 harness 를 찾는다(`find {harness 위치} -name '*.md' ! -name '*(종료)*'`). 그 파일들은 `## 소유 파일` 절만 읽는다.
-- Claude Code 면 `ListAgents` 로 같은 저장소에서 도는 세션도 본다(Codex 는 건너뛴다).
-- 다른 사람의 harness 는 그 사람이 push 하고 내가 pull 한 뒤에야 보인다. 보고에 "상대 미종료 harness 확인(pull 시점 기준)" 결과를 적는다.
+## 3. Do not overlap with work already running
+- Under the harness location, in every person's folder, find harness files without the done mark `(done)` (older files use `(종료)`) in the name (`find {harness location} -name '*.md' ! -name '*(done)*' ! -name '*(종료)*'`). Read only the `## Owned files` section of those files (older files: `## 소유 파일`).
+- In Claude Code, also check sessions running in the same repository with `ListAgents` (skip this in Codex).
+- Another person's harness files only become visible after they push and you pull. Put the result "checked other people's unfinished harness files (as of last pull)" in the report.
 
-## 4. 갈래 나누기
-- 대상 줄을 N개 갈래에 **빠짐없이, 겹침 없이** 배정한다. 기준은 이 순서다.
-  1. 소유 파일이 서로 겹치지 않는다 — 같은 파일 · 같은 화면을 고치는 줄은 한 갈래로 묶는다.
-  2. 3에서 찾은 미종료 harness 의 소유 파일과도 겹치지 않는다.
-  3. 갈래 크기가 비슷하다.
-- 대상 줄이 N보다 적으면 만들기 전에 묻는다: "대상 M줄 < N — 줄을 쪼개 N개로 할까요, M개로 줄일까요?"
-- 겹침을 도저히 못 피하면 두 harness 의 「같이 도는 Agent」에 겹친 파일 · 구간과 먼저 고칠 쪽을 적는다.
-- 갈래마다 Agent 이름을 `{영문 파스칼}Agent` 로 짓는다(예: `PreviewAgent`). 이름은 서로 달라야 한다.
-- **배정표 검사**: harness 를 쓰기 전에 `T번호 → Agent` 표를 만들고 대상 줄 수 = 배정 줄 수인지, 누락 0 · 중복 0 인지 센다. 하나라도 어긋나면 다시 나눈다.
-- 갈래에 필요한 코드 사실(파일 · 줄 · 지금 동작)은 `grep -n` 과 필요한 구간 읽기로 확인한다. 확인하지 못한 것은 "미확인" 으로 적는다. 추측으로 쓰지 않는다.
-- TODO 에 적힌 것만 담는다. 설계 문서에만 있는 기능 · 좋아 보이는 추가 기능은 넣지 않는다.
-- TODO 가 정하지 않은 제품 결정(화면 구성 · 버튼 · 문구 · 흐름 · 삭제 범위)은 「구현 지침」에서 정해 버리지 않는다. 「사용자 결정」 표에 추천안과 함께 올린다. 결정이 필요한 줄도 "분배 안 함" 으로 남기지 않는다 — Worker 가 시작할 때 묻고 그 세션에서 닫는다.
-- 외부 대기 줄(남이 줘야 진행되는 것)은 바꿀 곳을 harness 에 적어 두고, Worker 가 사용자 확인 뒤 TODO 에서 정리하게 한다.
-- 검수 전용 Agent 는 만들지 않는다. 검수는 Worker 세션의 `/check` 와 차수 뒤 새 세션의 `/audit` 이 한다.
+## 4. Split into groups
+- Assign the target lines to N groups **with nothing missing and nothing duplicated**. The rules, in this order:
+  1. Owned files do not overlap — lines that change the same file · the same screen go into one group.
+  2. They do not overlap with the owned files of the unfinished harness files found in 3 either.
+  3. Groups are about the same size.
+- If there are fewer target lines than N, ask before making anything: "M target lines < N — split lines to make N, or reduce to M?"
+- If an overlap truly cannot be avoided, write the overlapping file · part and which side edits first in "Running alongside" of both harness files.
+- Name each group's Agent `{PascalCase}Agent` (e.g. `PreviewAgent`). Names must be unique.
+- **Assignment table check**: before writing harness files, make a `T number → Agent` table and count that target lines = assigned lines, with 0 missing · 0 duplicated. If anything is off, split again.
+- Confirm the code facts a group needs (file · line · current behavior) with `grep -n` and reading the needed parts. Write anything you could not confirm as "unconfirmed". Do not write guesses.
+- Include only what the TODO says. Do not add features that exist only in design docs or extras that look nice.
+- Do not settle product decisions the TODO leaves open (screen layout · buttons · wording · flow · what to delete) in "Implementation guide". Put them in the "User decisions" table with a recommendation. Do not leave lines that need a decision as "not distributed" either — the Worker asks at the start and closes them in that session.
+- For lines waiting on someone else, write in the harness where the change will go, and have the Worker tidy the TODO after the user confirms.
+- Do not make audit-only Agents. Auditing is done by `/check` in the Worker session and by `/audit` in a new session after the round.
 
-## 5. 폴더 · 파일
-- harness 위치에서 이름이 `{YYMMDD}-` 로 시작하는 폴더(`(종료)` 붙은 것 포함)를 센다. 차수 = 개수 + 1. `{harness 위치}/{YYMMDD}-{차수}차/` 를 만든다.
-- 갈래마다 `{Agent이름}.md` 하나만 만든다(Write 툴). 버그 문서 · 요약 문서 등 다른 파일은 만들지 않는다.
-- 이 Worker 에게만 해당하는 것만 쓴다. 모든 Worker 공통 규칙(읽는 법 · 묻는 법 · 검사 · git · 끝내는 법)은 `/start` 스킬에 있다.
-- 분량: 기록 칸을 뺀 본문 3~8KB. 코드 사실은 `파일:줄 — 사실` 한 줄씩 쓴다. 설계 문서는 옮겨 적지 말고 § 로 가리킨다.
-- 시크릿 · 키 값은 적지 않는다. `[대괄호]` 는 출처 인용에만 쓴다.
+## 5. Folders · files
+- In the harness location, count the folders whose names start with `{YYMMDD}-` (including those with `(done)`, and older names `-N차` · `(종료)`). Round = count + 1. Create `{harness location}/{YYMMDD}-r{round}/` (e.g. `261209-r2`).
+- Make only one `{AgentName}.md` per group (Write tool). Do not make other files such as bug docs or summaries.
+- Write only what applies to this Worker. Rules common to all Workers (how to read · ask · check · git · finish) are in the `/start` skill.
+- Size: 3–8 KB of body, not counting the log sections. Write code facts one per line as `file:line — fact`. Do not copy design docs; point to them with §.
+- Do not write secrets · key values. Use `[brackets]` only for citing sources.
 
-## 6. harness 템플릿
+## 6. harness template
 
 ``` markdown
-# {Agent이름} — {한 줄 목표}
+# {AgentName} — {one-line goal}
 
-## 범위
-- TODO: `{TODO 파일}` · 찾기 `grep -n "{고유 문구}" {TODO 파일}`
-- 담당 줄 원문(바꾸지 않고 그대로 옮긴다):
-  - T{n}: {TODO 줄 원문}
-- 하지 않는 것: {인접 작업 · 다른 Agent 몫}
+## Scope
+- TODO: `{TODO file}` · find with `grep -n "{unique phrase}" {TODO file}`
+- Assigned lines, verbatim (copy as is, do not change):
+  - T{n}: {TODO line verbatim}
+- Not doing: {adjacent work · other Agents' share}
 
-## 소유 파일 (이 밖은 고치지 않는다)
-- {경로}
-- 공유 파일: {TODO 파일 등} — 고치기 직전에 다시 읽고 내 줄만
+## Owned files (do not edit anything else)
+- {path}
+- Shared files: {TODO file, etc.} — re-read right before editing, and touch only my lines
 
-## 같이 도는 Agent
-- {Agent이름}: {범위 한 줄 · 소유 경로 · 겹칠 수 있는 곳}
-- 상대 사람: {겹치는 미종료 harness 와 파일, 없으면 "겹침 없음(분배 때 확인)"}
+## Running alongside
+- {AgentName}: {scope in one line · owned paths · where they might overlap}
+- Other people: {overlapping unfinished harness files and files, or "no overlap (checked at distribution)"}
 
-## 지금 상태 (분배 때 확인한 코드 사실)
-- `{파일:줄}` — {사실}
+## Current state (code facts checked at distribution)
+- `{file:line}` — {fact}
 
-## 구현 지침 (분배 기본값 — 다르게 가야 하면 묻는다)
-1. {TODO 가 정한 것 · 코드 사실에서 나온 순서}
+## Implementation guide (distribution defaults — ask if you need to go another way)
+1. {what the TODO decided · order that follows from the code facts}
 
-## 사용자 결정 (시작할 때 한 번에 묻는다)
-| TODO 줄 | 묻는 것 | 추천안 | 고르면 생기는 일 |
+## User decisions (ask all at once at the start)
+| TODO line | Question | Recommendation | What happens if chosen |
 |---|---|---|---|
-(없으면 "없음")
+(if none, "None")
 
-## 완료 기준
-- 검사: `{명령}` — 종료 코드 0
-- 확인: {어디서 · 무엇을 하면 · 무엇이 보여야 하는지}
-- 공통 완료 기준: {있으면 "TODO `### 공통 완료 기준` 을 따른다"}
+## Done criteria
+- Check: `{command}` — exit code 0
+- Confirm: {where · what to do · what must appear}
+- Common done criteria: {if present, "Follow the TODO's `### Common done criteria`"}
 
-## 필독 순서 (이 구간만)
-1. {파일 + 구간}
+## Read first (only these parts)
+1. {file + part}
 
-## 작업 요약보고 (`- HH:mm:ss 비개발자용 한 줄` 씩 덧붙인다)
+## Progress (append one `- HH:mm:ss one line for non-developers` per step)
 
-## 사고처리
+## Incident log
 
-## 종료보고
-### 파일별
-### 검증 (명령 · 결과)
-### 이번 라운드 (비개발자용 3줄)
-### 남은 일
+## Final report
+### By file
+### Verification (command · result)
+### This round (3 lines for non-developers)
+### Remaining
 ```
 
-- 완료 기준의 검사는 통과/실패가 나오는 명령으로 쓴다. 「AI 작업 설정」의 검사 명령 중 이 갈래가 고치는 모듈 것을 고른다. macOS · Windows 에서 똑같이 도는 명령(npm 스크립트 · gradlew)을 쓰고, 한 OS 전용 명령(`open`, `⌘` 단축키 등)은 쓰지 않는다.
-- 확인 항목에 "잘 동작한다" 같은 말을 쓰지 않는다. 보는 곳 · 하는 일 · 보여야 할 결과를 적는다.
+- The `## Progress` and `## Final report` headings are protocol text that AgentKing and the Stop hook look for. Keep them exactly as written.
+- Write the check in the done criteria as a command that gives pass/fail. Pick, from the check commands in "AI work settings", the ones for the module this group changes. Use commands that run the same on macOS · Windows (npm scripts · gradlew), not commands for one OS only (`open`, `⌘` shortcuts, etc.).
+- Do not write "works well" in confirm items. Write where to look · what to do · what must appear.
 
-## 7. 마무리 보고
-사용자에게 한국어로 짧게 보고한다.
-- 만든 차수 폴더 경로
-- N 을 스스로 정했으면 정한 수와 까닭
-- 배정표: Agent 마다 담당 T번호와 한 줄 요약, 배정표 검사 결과(대상 M줄 = 배정 M줄 · 누락 0 · 중복 0)
-- 겹침을 어떻게 피했는지, 못 피한 것
-- 제외한 줄과 까닭
-- 「사용자 결정」 질문 수
-- 다음 단계: AgentKing 차수 카드의 「Worker 실행」으로 Worker 를 띄운다(앱 없이 쓰면 Worker 마다 새 세션에서 `/start {Agent이름} {차수 폴더}`). Worker 는 끝나면 자기 harness 이름에 `(종료)` 를 붙인다. 차수가 모두 `(종료)` 되면 새 세션에서 `/audit {차수}`.
+## 7. Final report
+Report briefly to the user, in the language the user writes in.
+- The round folder path you made
+- If you decided N yourself, the number and why
+- Assignment table: for each Agent, its T numbers and a one-line summary, and the table check result (M target lines = M assigned · 0 missing · 0 duplicated)
+- How overlaps were avoided, and any that were not
+- Lines left out and why
+- Number of "User decisions" questions
+- Next step: launch Workers with "Run Workers" on the AgentKing round card (without the app, in a new session per Worker: `/start {AgentName} {round folder}`). Each Worker adds `(done)` to its harness name when it finishes. When the whole round is `(done)`, run `/audit {round}` in a new session.

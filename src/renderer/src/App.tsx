@@ -6,10 +6,12 @@ import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import TerminalOutlined from '@mui/icons-material/TerminalOutlined';
 import { Alert, Box, Button, ButtonBase, Chip, IconButton, Snackbar, Stack, Tooltip, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { isResting } from '../../shared/session';
 import type { LaunchResult } from '../../shared/types';
 import { HarnessPanel } from './components/HarnessPanel';
 import { KillDialog, type KillTarget } from './components/KillDialog';
+import { LanguageMenu } from './components/LanguageMenu';
 import { LaunchDialog, type LaunchTarget } from './components/LaunchDialog';
 import { SessionBoard, type SessionFilter } from './components/SessionBoard';
 import { TerminalPanel } from './components/TerminalPanel';
@@ -38,6 +40,7 @@ function FilterChip({ label, color, selected, onClick }: FilterChipProps) {
 
 export function App() {
   const snapshot = useSnapshot();
+  const { t, i18n } = useTranslation();
   const [target, setTarget] = useState<LaunchTarget | null>(null);
   const [killTarget, setKillTarget] = useState<KillTarget | null>(null);
   const [result, setResult] = useState<LaunchResult | null>(null);
@@ -49,6 +52,14 @@ export function App() {
   const [resuming, setResuming] = useState(false);
   const [notify, setNotify] = useState(() => localStorage.getItem(NOTIFY_KEY) !== 'off');
   useNotifications(snapshot, notify);
+
+  // main 이 정한 언어(설정 language · macOS 언어)를 따른다. 설정을 고치면 다음 Snapshot 에서 바뀐다
+  const language = snapshot?.language;
+  useEffect(() => {
+    if (!language) return;
+    document.documentElement.lang = language;
+    if (i18n.language !== language) void i18n.changeLanguage(language);
+  }, [language, i18n]);
 
   // Ctrl + ` 로 터미널을 보이고 숨긴다. xterm 이 키를 먼저 먹지 않게 capture 단계에서 받는다
   useEffect(() => {
@@ -64,7 +75,7 @@ export function App() {
   }, []);
 
   if (!snapshot) {
-    return <Typography sx={{ color: 'text.secondary', p: 3 }}>세션을 읽는 중입니다…</Typography>;
+    return <Typography sx={{ color: 'text.secondary', p: 3 }}>{t('header.loading')}</Typography>;
   }
 
   const busy = snapshot.sessions.filter((session) => session.state === 'busy').length;
@@ -110,12 +121,12 @@ export function App() {
         <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
           AgentKing
         </Typography>
-        <FilterChip label={`전체 ${snapshot.sessions.length}`} color="primary" selected={filter === 'all'} onClick={() => setFilter('all')} />
-        <FilterChip label={`일하는 중 ${busy}`} color="success" selected={filter === 'busy'} onClick={() => toggleFilter('busy')} />
-        <FilterChip label={`쉬는 중 ${idle}`} color="default" selected={filter === 'idle'} onClick={() => toggleFilter('idle')} />
-        <FilterChip label={`확인 필요 ${waiting}`} color="warning" selected={filter === 'waiting'} onClick={() => toggleFilter('waiting')} />
-        <Tooltip title={readyRounds.length > 0 ? readyRounds.join(' / ') : 'Worker 가 모두 종료해 검수할 차례인 차수가 없습니다'}>
-          <Chip size="small" color="info" variant={readyRounds.length > 0 ? 'filled' : 'outlined'} label={`검수 대기 ${readyRounds.length}`} />
+        <FilterChip label={t('header.all', { count: snapshot.sessions.length })} color="primary" selected={filter === 'all'} onClick={() => setFilter('all')} />
+        <FilterChip label={t('header.working', { count: busy })} color="success" selected={filter === 'busy'} onClick={() => toggleFilter('busy')} />
+        <FilterChip label={t('header.idle', { count: idle })} color="default" selected={filter === 'idle'} onClick={() => toggleFilter('idle')} />
+        <FilterChip label={t('header.waiting', { count: waiting })} color="warning" selected={filter === 'waiting'} onClick={() => toggleFilter('waiting')} />
+        <Tooltip title={readyRounds.length > 0 ? readyRounds.join(' / ') : t('header.noAwaitingAudit')}>
+          <Chip size="small" color="info" variant={readyRounds.length > 0 ? 'filled' : 'outlined'} label={t('header.awaitingAudit', { count: readyRounds.length })} />
         </Tooltip>
         <Box sx={{ flex: 1 }} />
         {snapshot.configError && (
@@ -126,8 +137,8 @@ export function App() {
         <Tooltip
           title={
             errored.length > 0
-              ? `네트워크 끊김 · 서버 오류로 멈춘 세션에 "계속 진행해" 를 보냅니다 — ${errored.map((session) => session.name).join(', ')}`
-              : '네트워크 끊김 · 서버 오류로 멈춘 세션이 없습니다'
+              ? t('header.resumeTip', { text: t('main.resumeText'), names: errored.map((session) => session.name).join(', ') })
+              : t('header.resumeNone')
           }
         >
           {/* 꺼진 버튼에도 설명이 뜨게 span 으로 감싼다 */}
@@ -140,7 +151,7 @@ export function App() {
               disabled={errored.length === 0 || resuming}
               onClick={() => void resumeErrored()}
             >
-              {resuming ? '보내는 중…' : `에러 재개 ${errored.length}`}
+              {resuming ? t('header.resuming') : t('header.resume', { count: errored.length })}
             </Button>
           </span>
         </Tooltip>
@@ -149,18 +160,18 @@ export function App() {
           color="error"
           variant="outlined"
           disabled={snapshot.sessions.length === 0}
-          onClick={() => setKillTarget({ title: `모든 세션 ${snapshot.sessions.length}개 종료`, sessions: snapshot.sessions })}
+          onClick={() => setKillTarget({ title: t('header.quitAllTitle', { count: snapshot.sessions.length }), sessions: snapshot.sessions })}
         >
-          모두 종료
+          {t('header.quitAll')}
         </Button>
         <Button
           size="small"
           color="error"
           variant="outlined"
           disabled={restingSessions.length === 0}
-          onClick={() => setKillTarget({ title: `쉬는 세션 ${restingSessions.length}개 종료`, sessions: restingSessions, restingOnly: true })}
+          onClick={() => setKillTarget({ title: t('header.quitIdleTitle', { count: restingSessions.length }), sessions: restingSessions, restingOnly: true })}
         >
-          쉬는 세션 종료
+          {t('header.quitIdle')}
         </Button>
         <Button
           size="small"
@@ -168,14 +179,15 @@ export function App() {
           startIcon={<TerminalOutlined />}
           onClick={() => setTerminal(terminal === 'shown' ? 'hidden' : 'shown')}
         >
-          터미널
+          {t('header.terminal')}
         </Button>
-        <Tooltip title={notify ? '알림 끄기 — 지금은 Worker 종료 · 확인 필요 · /check 결과 · 검수 차례를 macOS 알림으로 알립니다' : '알림 켜기'}>
+        <LanguageMenu language={snapshot.language} setting={snapshot.languageSetting} onFail={showResult} />
+        <Tooltip title={notify ? t('header.notifyOff') : t('header.notifyOn')}>
           <IconButton size="small" onClick={toggleNotify} sx={{ color: notify ? 'text.primary' : 'text.disabled' }}>
             {notify ? <NotificationsActiveOutlined fontSize="small" /> : <NotificationsOffOutlined fontSize="small" />}
           </IconButton>
         </Tooltip>
-        <Tooltip title="설정 파일 열기 — 저장소 · 모델 · 실행 파일 경로">
+        <Tooltip title={t('header.settings')}>
           <IconButton size="small" onClick={() => void window.agentKing.openConfig()}>
             <SettingsOutlined fontSize="small" />
           </IconButton>
@@ -208,7 +220,7 @@ export function App() {
           </Box>
         ) : (
           // 접힌 띠 — 누르면 다시 편다
-          <Tooltip title="harness 흐름 펴기" placement="left">
+          <Tooltip title={t('header.harnessExpand')} placement="left">
             <ButtonBase
               onClick={() => setHarnessOpen(true)}
               sx={{
@@ -226,7 +238,7 @@ export function App() {
             >
               <ChevronLeftRounded fontSize="small" />
               <Typography variant="overline" sx={{ writingMode: 'vertical-rl', textOrientation: 'sideways', lineHeight: 1 }}>
-                harness 흐름
+                {t('header.harnessFlow')}
               </Typography>
             </ButtonBase>
           </Tooltip>

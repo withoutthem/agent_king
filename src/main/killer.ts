@@ -1,3 +1,4 @@
+import { t } from 'i18next';
 import type { AgentSession, LaunchResult } from '../shared/types';
 import { listProcesses, type ProcessInfo } from './processes';
 import { closePane } from './zellij';
@@ -94,9 +95,9 @@ export async function killSessions(sessions: AgentSession[], zellij: string): Pr
     const running = before.get(session.pid);
     return running && !host.has(session.pid) ? [{ session, name: session.name, pid: session.pid, lstart: running.lstart }] : [];
   });
-  const keptNote = kept.length > 0 ? `이 앱을 띄운 세션은 남겼습니다(${kept.map((session) => session.name).join(', ')})` : null;
+  const keptNote = kept.length > 0 ? t('main.killKept', { names: kept.map((session) => session.name).join(', ') }) : null;
   if (roots.length === 0) {
-    return { ok: false, message: ['종료할 세션이 없습니다(이미 끝났을 수 있습니다)', keptNote].filter(Boolean).join(' · ') };
+    return { ok: false, message: [t('main.killNone'), keptNote].filter(Boolean).join(' · ') };
   }
 
   const children = descendantsOf(roots.map((root) => root.pid), before);
@@ -114,12 +115,12 @@ export async function killSessions(sessions: AgentSession[], zellij: string): Pr
   const alive = [...sessionResult.alive, ...childResult.alive];
   const childrenDone = children.length - childResult.alive.length;
   const notes = [
-    `세션 ${roots.length}개를 종료했습니다(${roots.map((root) => root.name).join(', ')})`,
-    childrenDone > 0 ? `하위 프로세스 ${childrenDone}개도 정리했습니다` : null,
-    closed > 0 ? `zellij 칸 ${closed}개를 닫았습니다` : null,
-    inZellij.length > closed ? `zellij 칸 ${inZellij.length - closed}개는 찾지 못해 남겼습니다` : null,
-    forced > 0 ? `${forced}개는 응답이 없어 강제 종료했습니다` : null,
-    alive.length > 0 ? `${alive.length}개는 끝나지 않았습니다(pid ${alive.map((target) => target.pid).join(', ')})` : null,
+    t('main.killDone', { count: roots.length, names: roots.map((root) => root.name).join(', ') }),
+    childrenDone > 0 ? t('main.killChildren', { count: childrenDone }) : null,
+    closed > 0 ? t('main.killPanesClosed', { count: closed }) : null,
+    inZellij.length > closed ? t('main.killPanesMissing', { count: inZellij.length - closed }) : null,
+    forced > 0 ? t('main.killForced', { count: forced }) : null,
+    alive.length > 0 ? t('main.killAlive', { count: alive.length, pids: alive.map((target) => target.pid).join(', ') }) : null,
     keptNote,
   ];
   return { ok: alive.length === 0, message: notes.filter(Boolean).join(' · ') };

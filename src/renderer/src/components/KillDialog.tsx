@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material';
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { AgentSession, LaunchResult } from '../../../shared/types';
 
 /** 종료 버튼이 연 창의 대상 — 세션 하나 · 폴더 묶음 · 차수 Worker · 모두 · 쉬는 세션 */
@@ -12,7 +14,7 @@ export interface KillTarget {
 
 /** 세션 카드와 같은 상태 이름 */
 const stateLabel = (session: AgentSession): string =>
-  session.error ? '에러로 멈춤' : session.waiting ? '확인 필요' : session.state === 'busy' ? '일하는 중' : '쉬는 중';
+  session.error ? t('state.error') : session.waiting ? t('state.waiting') : session.state === 'busy' ? t('state.working') : t('state.idle');
 
 interface Props {
   target: KillTarget;
@@ -21,6 +23,7 @@ interface Props {
 }
 
 export function KillDialog({ target, onClose, onDone }: Props) {
+  const { t } = useTranslation();
   const [sending, setSending] = useState(false);
   const busy = target.sessions.filter((session) => session.state === 'busy').length;
 
@@ -39,9 +42,9 @@ export function KillDialog({ target, onClose, onDone }: Props) {
       <DialogTitle>{target.title}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
-          아래 세션 프로세스와 그 하위 프로세스(MCP 서버 · 백그라운드 명령 등)에 종료 신호를 보냅니다. 3초 안에 끝나지 않으면 강제 종료합니다. zellij 칸에서 돌던 세션은 그 칸도 닫고, 마지막 칸이면 창까지 닫습니다. 그 밖의 터미널(IntelliJ 등)은 남습니다.
-          {busy > 0 && ` 일하는 중인 세션이 ${busy}개 있습니다.`}
-          {target.restingOnly && ' 누를 때 다시 보고, 그사이 일을 시작했거나 확인 필요 · 에러로 멈춤이 된 세션은 남깁니다.'}
+          {t('kill.detail')}
+          {busy > 0 && t('kill.busy', { count: busy })}
+          {target.restingOnly && t('kill.restingOnly')}
         </Typography>
         <Box sx={{ maxHeight: 240, overflow: 'auto' }}>
           {target.sessions.map((session) => (
@@ -58,10 +61,10 @@ export function KillDialog({ target, onClose, onDone }: Props) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={sending}>
-          취소
+          {t('kill.cancel')}
         </Button>
         <Button variant="contained" color="error" disabled={sending} onClick={() => void submit()}>
-          {sending ? '종료하는 중…' : `${target.sessions.length}개 종료`}
+          {sending ? t('kill.sending') : t('kill.submit', { count: target.sessions.length })}
         </Button>
       </DialogActions>
     </Dialog>

@@ -4,6 +4,7 @@ import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
+import { useTranslation } from 'react-i18next';
 import { shortPath } from '../format';
 
 /*
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function TerminalPanel({ visible, onHide, onExit }: Props) {
+  const { t } = useTranslation();
   const hostRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<Terminal | null>(null);
   const [cwd, setCwd] = useState('');
@@ -72,12 +74,12 @@ export function TerminalPanel({ visible, onHide, onExit }: Props) {
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
         <Typography variant="caption" sx={{ fontWeight: 700 }}>
-          터미널
+          {t('terminal.title')}
         </Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary', flex: 1 }}>
-          {shortPath(cwd)} · exit 로 끝냅니다
+          {t('terminal.hint', { path: shortPath(cwd) })}
         </Typography>
-        <Tooltip title="숨기기 — 셸은 계속 돕니다">
+        <Tooltip title={t('terminal.hide')}>
           <IconButton size="small" onClick={onHide}>
             <ExpandMore fontSize="small" />
           </IconButton>

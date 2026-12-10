@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { t } from 'i18next';
 import type { LaunchRequest, LaunchResult, ModelChoice, Snapshot } from '../shared/types';
 import type { Config } from './config';
 
@@ -103,7 +104,7 @@ const openPanes = async (config: Config, cwd: string, panes: Pane[], label: stri
 
   for (const { session, layout } of windows) {
     // --command 는 Ghostty 가 셸로 돌린다 — 경로에 빈칸이 없어야 한다(임시 폴더 · zellij 경로)
-    if (/\s/.test(layout) || /\s/.test(config.programs.zellij)) throw new Error('zellij 경로나 임시 폴더 경로에 빈칸이 있습니다');
+    if (/\s/.test(layout) || /\s/.test(config.programs.zellij)) throw new Error(t('main.pathHasSpace'));
     await run('/usr/bin/open', ['-na', 'Ghostty.app', '--args', `--working-directory=${cwd}`, `--command=${config.programs.zellij} -s ${session} -n ${layout}`]);
   }
   return windows.length;
@@ -128,23 +129,23 @@ const isLaunching = (key: string): boolean => (launching.get(key) ?? 0) > Date.n
 export async function launch(request: LaunchRequest, config: Config, snapshot: Snapshot): Promise<LaunchResult> {
   const project = config.projects.find((candidate) => candidate.name === request.project);
   const view = snapshot.projects.find((candidate) => candidate.name === request.project);
-  if (!project || !view) return fail(`프로젝트 ${request.project} 를 설정에서 찾지 못했습니다`);
+  if (!project || !view) return fail(t('main.projectNotFound', { name: request.project }));
   const model = config.models.find((candidate) => candidate.id === request.model);
-  if (!model) return fail(`모델 ${request.model} 를 설정에서 찾지 못했습니다`);
+  if (!model) return fail(t('main.modelNotFound', { id: request.model }));
 
   try {
     if (request.kind === 'distribute') {
       // Worker 수 자리는 숫자가 아니어도 된다(예: 추천하는 Agent수)
       const count = request.count.replace(/\s+/g, ' ').trim().slice(0, MAX_INTENT);
-      if (!count) return fail('Worker 수를 넣어 주세요');
+      if (!count) return fail(t('main.countRequired'));
       const intent = request.intent.replace(/\s+/g, ' ').trim().slice(0, MAX_INTENT);
       const prompt = intent ? `/distribute ${count} ${intent}` : `/distribute ${count}`;
       await openPanes(config, project.dir, [{ name: 'distribute', command: agentCommand(config, model, prompt), delay: 0 }], 'dist');
-      return { ok: true, message: `${project.name} — ${model.label} 로 ${prompt} 를 띄웠습니다` };
+      return { ok: true, message: t('main.launched', { project: project.name, model: model.label, prompt }) };
     }
 
     const round = view.rounds.find((candidate) => candidate.folder === request.folder);
-    if (!round) return fail(`차수 ${request.folder} 를 찾지 못했습니다`);
+    if (!round) return fail(t('main.roundNotFound', { folder: request.folder }));
 
     if (request.kind === 'audit') {
       // 한 차수를 두 세션이 같이 검수하면 같은 파일을 고치다 부딪친다
@@ -152,9 +153,9 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
       const auditor = snapshot.sessions.find((session) => session.id === round.auditSessionId);
       if (auditor) {
         launching.delete(key);
-        return fail(`${round.folder} — 이미 검수 세션 ${auditor.name} 가 떠 있습니다`);
+        return fail(t('main.auditRunning', { folder: round.folder, name: auditor.name }));
       }
-      if (isLaunching(key)) return fail(`${round.folder} — 방금 검수 세션을 띄웠습니다. 뜰 때까지 기다려 주세요`);
+      if (isLaunching(key)) return fail(t('main.auditLaunching', { folder: round.folder }));
       const prompt = `/audit ${round.round}`;
       // 창을 여는 동안 또 눌러도 막히게 먼저 적는다. 못 띄웠으면 지운다
       launching.set(key, Date.now() + LAUNCH_GRACE_MS);
@@ -164,7 +165,7 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
         launching.delete(key);
         throw error;
       }
-      return { ok: true, message: `${project.name} — ${model.label} 로 ${prompt} 를 띄웠습니다` };
+      return { ok: true, message: t('main.launched', { project: project.name, model: model.label, prompt }) };
     }
 
     // 세션이 잡힌 Worker 는 기다림을 푼다 — 그 세션을 끝낸 뒤 다시 띄울 수 있게
@@ -182,7 +183,7 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
         !isLaunching(workerKey(project.name, round.round, agent.name)) &&
         AGENT_NAME.test(agent.name),
     );
-    if (agents.length === 0) return fail(`${round.folder} — 띄울 Worker 가 없습니다(모두 종료했거나, 떠 있거나, 방금 띄워 뜨는 중입니다)`);
+    if (agents.length === 0) return fail(t('main.noWorkers', { folder: round.folder }));
     const panes = agents.map((agent, index) => ({
       name: agent.name,
       command: agentCommand(config, model, `/start ${agent.name} ${round.path}`),
@@ -198,8 +199,11 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
       for (const key of keys) launching.delete(key);
       throw error;
     }
-    return { ok: true, message: `${project.name} · ${round.folder} — ${model.label} Worker ${agents.length}기를 창 ${windows}개에 띄웠습니다` };
+    return {
+      ok: true,
+      message: t('main.workersLaunched', { project: project.name, folder: round.folder, model: model.label, count: agents.length, windows }),
+    };
   } catch (error) {
-    return fail(`띄우지 못했습니다 — ${(error as Error).message}`);
+    return fail(t('main.launchFailed', { reason: (error as Error).message }));
   }
 }

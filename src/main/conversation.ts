@@ -1,3 +1,4 @@
+import { t } from 'i18next';
 import type { CheckState, HarnessRef, SessionState, SessionTask, Stamped } from '../shared/types';
 import { oneLine } from './json';
 
@@ -77,7 +78,7 @@ export class Conversation {
 
   /** 에이전트가 한 말. /check 보고는 끝에 이모지 줄을 쏜다 — 💀 면 미해결 결함, 🎉 면 통과 */
   reply(text: string, at: number | null): void {
-    this.event(`말하는 중 · ${oneLine(text, 100)}`, at);
+    this.event(`${t('activity.speaking')} · ${oneLine(text, 100)}`, at);
     if (this.check?.result !== 'running') return;
     if (text.includes('💀')) this.check = { result: 'fail', at };
     else if (text.includes('🎉')) this.check = { result: 'pass', at };
@@ -95,12 +96,12 @@ export class Conversation {
 
   /** 지금 하는 일 — 결과를 기다리는 도구 중 가장 최근 것, 없으면 마지막 움직임 */
   activity(state: SessionState, idleSince: number | null): Stamped {
-    if (state === 'idle') return { text: '입력 대기', at: idleSince };
+    if (state === 'idle') return { text: t('activity.waitingInput'), at: idleSince };
     let latest: Stamped | null = null;
     for (const call of this.pending.values()) {
       if (!latest || (call.at ?? 0) >= (latest.at ?? 0)) latest = call;
     }
-    const current = latest ?? this.lastEvent ?? { text: '작업 중', at: null };
+    const current = latest ?? this.lastEvent ?? { text: t('activity.working'), at: null };
     return { text: current.text, at: current.at };
   }
 }

@@ -1,3 +1,5 @@
+// 언어를 가장 먼저 초기화한다 — 화면을 그리기 전에
+import './i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';

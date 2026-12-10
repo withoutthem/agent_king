@@ -1,3 +1,5 @@
+import type { Language, LanguageSetting } from './i18n';
+
 /** main ↔ 화면 공통 계약. main 이 2초마다 Snapshot 을 만들어 화면에 보낸다. */
 
 export type AgentKind = 'claude' | 'codex';
@@ -68,29 +70,29 @@ export interface HarnessAgent {
   name: string;
   /** harness 파일 절대 경로 */
   file: string;
-  /** 파일 이름에 (종료) 가 붙었다 */
+  /** 파일 이름에 (done) 또는 옛 (종료) 가 붙었다 */
   closed: boolean;
   /** 이 harness 를 맡아 떠 있는 세션의 id. 없으면 null */
   sessionId: string | null;
-  /** 「작업 요약보고」 마지막 줄(예: 17:00:08 검사 — 서버 시험 통과). 아직 없으면 null */
+  /** 「## Progress」(옛 「## 작업 요약보고」) 마지막 줄(예: 17:00:08 검사 — 서버 시험 통과). 아직 없으면 null */
   lastReport: string | null;
 }
 
-/** 차수 폴더 하나(예: 261208-2차) */
+/** 차수 폴더 하나(예: 261210-r2 · 옛 261208-2차) */
 export interface HarnessRound {
-  /** 폴더 이름 그대로(예: 261208-2차 · 261208-1차(종료)) */
+  /** 폴더 이름 그대로(예: 261210-r2 · 261210-r1(done) · 옛 261208-1차(종료)) */
   folder: string;
-  /** /audit 에 넘기는 차수 이름 — (종료) 를 뺀 것 */
+  /** /audit 에 넘기는 차수 이름 — 폴더 이름에서 (done) · (종료) 를 뺀 것 */
   round: string;
   /** 저장소 기준 폴더 경로 — /start 두 번째 인자 */
   path: string;
   /** 폴더 절대 경로 */
   dir: string;
-  /** 폴더 이름에 (종료) 가 붙었다(검수 끝) */
+  /** 폴더 이름에 (done) · (종료) 가 붙었다(검수 끝) */
   closed: boolean;
   /** 검수할 차례 — Worker 가 모두 (종료) 했고 차수는 아직 열려 있다 */
   ready: boolean;
-  /** /audit 이 만든 검수보고서.html 절대 경로. 없으면 null */
+  /** /audit 이 만든 audit-report.html(옛 검수보고서.html) 절대 경로. 없으면 null */
   report: string | null;
   /** 이 차수를 검수하는 세션의 id. 없으면 null */
   auditSessionId: string | null;
@@ -119,6 +121,10 @@ export interface ModelChoice {
 
 export interface Snapshot {
   at: number;
+  /** main 이 설정 · macOS 언어로 정한 화면 언어 — 화면은 이 언어를 따른다 */
+  language: Language;
+  /** 설정 파일의 language 값 — 언어 버튼이 지금 고른 것을 표시한다 */
+  languageSetting: LanguageSetting;
   sessions: AgentSession[];
   projects: ProjectView[];
   models: ModelChoice[];
@@ -174,5 +180,7 @@ export interface AgentKingBridge {
   /** harness 파일 · 차수 폴더 · 검수보고서를 기본 앱으로 연다. 설정한 harness 폴더 안만 열린다 */
   open(path: string): Promise<LaunchResult>;
   openConfig(): Promise<void>;
+  /** 화면 언어를 설정 파일(language)에 저장하고 바로 바꾼다 */
+  setLanguage(setting: LanguageSetting): Promise<LaunchResult>;
   terminal: TerminalBridge;
 }

@@ -27,6 +27,10 @@ mac:
   hardenedRuntime: false
   # 앱 아이콘 — 원본은 build/icon.svg(화면 캐릭터에 왕관을 씌웠다)
   icon: build/icon.icns
-  # 카드를 누르면 System Events 로 그 세션의 터미널 창을 올린다(zellij.ts focusSession) — macOS 가 권한을 물을 때 보이는 설명
+  # 카드를 누르면 System Events 로 그 세션의 터미널 창을 올린다(zellij.ts focusSession) — macOS 가 권한을 물을 때 보이는 설명.
+  # 기본은 영어, macOS 가 한국어면 build/ko.lproj/InfoPlist.strings 의 한국어 설명을 쓴다
   extendInfo:
-    NSAppleEventsUsageDescription: 세션 카드를 누르면 그 세션이 도는 터미널 창을 앞으로 가져옵니다.
+    NSAppleEventsUsageDescription: Click a session card to bring the terminal window running that session to the front.
+  extraResources:
+    - from: build/ko.lproj/InfoPlist.strings
+      to: ko.lproj/InfoPlist.strings

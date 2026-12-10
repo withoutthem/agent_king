@@ -1,0 +1,2 @@
+/* macOS 가 한국어일 때 자동화 권한을 물으며 보이는 설명 — electron-builder.yml extraResources */
+"NSAppleEventsUsageDescription" = "세션 카드를 누르면 그 세션이 도는 터미널 창을 앞으로 가져옵니다.";

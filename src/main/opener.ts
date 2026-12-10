@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { shell } from 'electron';
+import { t } from 'i18next';
 import type { LaunchResult } from '../shared/types';
 import type { Config } from './config';
 
@@ -12,10 +13,10 @@ const isInside = (path: string, root: string): boolean => {
 
 /** harness 파일 · 차수 폴더 · 검수보고서를 기본 앱으로 연다(md 는 편집기, 폴더는 Finder, html 은 브라우저). 설정한 harness 폴더 밖은 열지 않는다 */
 export async function openInHarness(target: unknown, config: Config): Promise<LaunchResult> {
-  if (typeof target !== 'string' || !isAbsolute(target)) return { ok: false, message: '열 수 없는 경로입니다' };
+  if (typeof target !== 'string' || !isAbsolute(target)) return { ok: false, message: t('main.openInvalid') };
   const path = resolve(target);
   const allowed = config.projects.some((project) => isInside(path, join(project.dir, project.harness)));
-  if (!allowed || !existsSync(path)) return { ok: false, message: `열 수 없는 경로입니다 — ${path}` };
+  if (!allowed || !existsSync(path)) return { ok: false, message: t('main.openInvalidPath', { path }) };
   const error = await shell.openPath(path);
-  return error ? { ok: false, message: `열지 못했습니다 — ${error}` } : { ok: true, message: '' };
+  return error ? { ok: false, message: t('main.openFailed', { reason: error }) } : { ok: true, message: '' };
 }

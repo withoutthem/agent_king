@@ -6,7 +6,7 @@
 
 **Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
-[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.0.0/AgentKing-1.0.0-arm64.dmg)
+[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.1.0/AgentKing-1.1.0-arm64.dmg)
 
 [![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon only](https://img.shields.io/badge/macOS-Apple%20Silicon%20only-555?logo=apple&logoColor=white)](#install)
@@ -41,6 +41,8 @@ This repository contains the **4 skills** that make up the flow, and **AgentKing
 
 > [!NOTE]
 > **macOS (Apple Silicon) only.** The app launches and monitors sessions with Ghostty · zellij · macOS automation, so it does not run on Windows · Linux. The skills and install guide have also been verified on macOS only.
+
+If AgentKing saves you time, a ⭐ **Star** at the top right of this page helps other developers find it. Thank you!
 
 ## Flow at a glance
 

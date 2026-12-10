@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { basename } from 'node:path';
 import { promisify } from 'node:util';
+import { t } from 'i18next';
 import type { AgentSession, LaunchResult } from '../shared/types';
 import { arr, num, obj, str } from './json';
 import { listProcesses, type ProcessInfo } from './processes';
@@ -106,18 +107,18 @@ function terminalAppOf(zellijSession: string, processes: Map<number, ProcessInfo
  * 앞으로 올리기는 System Events 에 부탁한다 — 처음 한 번 macOS 가 자동화 권한을 묻는다.
  */
 export async function focusSession(session: AgentSession, zellij: string): Promise<LaunchResult> {
-  if (!session.zellij) return fail(`${session.name} — zellij 칸 밖에서 도는 세션이라 이동할 수 없습니다`);
+  if (!session.zellij) return fail(t('main.focusOutside', { name: session.name }));
   try {
     const app = terminalAppOf(session.zellij, await listProcesses());
-    if (app === null) return fail(`${session.name} — zellij 세션 ${session.zellij} 을 보여 주는 터미널 창이 없습니다`);
+    if (app === null) return fail(t('main.focusNoWindow', { name: session.name, zellij: session.zellij }));
 
     const pane = findPane(await listPanes(zellij, session.zellij), session);
     // 이미 초점인 칸이면 zellij 가 오류(2)로 끝난다 — 칸 초점이 안 돼도 창은 올린다
     if (pane) await run(zellij, ['-s', session.zellij, 'action', 'focus-pane-id', `terminal_${pane.id}`]).catch(() => undefined);
     await run('/usr/bin/osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${app}) to true`]);
-    return { ok: true, message: `${session.name} 의 창으로 이동했습니다` };
+    return { ok: true, message: t('main.focused', { name: session.name }) };
   } catch (error) {
-    return fail(`${session.name} 의 창으로 이동하지 못했습니다 — ${(error as Error).message}`);
+    return fail(t('main.focusFailed', { name: session.name, reason: (error as Error).message }));
   }
 }
 
@@ -132,28 +133,27 @@ const typeInto = async (zellij: string, zellijSession: string, pane: Pane, text:
 
 /** 세션의 칸에 /check(Codex 는 $check)를 쓰고 Enter 를 누른다. 일하는 중이면 Claude 가 줄 세워 뒀다가 처리한다 */
 export async function sendCheck(session: AgentSession, zellij: string): Promise<LaunchResult> {
-  if (!session.zellij) return fail(`${session.name} — zellij 칸에서 도는 세션이 아니라 /check 를 보낼 수 없습니다`);
+  if (!session.zellij) return fail(t('main.checkOutside', { name: session.name }));
   try {
     const pane = findPane(await listPanes(zellij, session.zellij), session);
-    if (!pane) return fail(`${session.name} — zellij 세션 ${session.zellij} 에서 이 세션의 칸을 찾지 못했습니다`);
+    if (!pane) return fail(t('main.checkNoPane', { name: session.name, zellij: session.zellij }));
 
     const command = session.kind === 'codex' ? '$check' : '/check';
     await typeInto(zellij, session.zellij, pane, command);
-    return { ok: true, message: `${session.harness?.agent ?? session.name} 에 ${command} 를 보냈습니다` };
+    return { ok: true, message: t('main.checkSent', { name: session.harness?.agent ?? session.name, command }) };
   } catch (error) {
-    return fail(`/check 를 보내지 못했습니다 — ${(error as Error).message}`);
+    return fail(t('main.checkFailed', { reason: (error as Error).message }));
   }
 }
 
-/** 오류로 멈춘 세션에 보내는 말 */
-const RESUME_TEXT = '계속 진행해';
-
 /**
- * 오류로 멈춘 세션들의 칸에 "계속 진행해" 를 입력한다. 하나씩 차례로 보낸다.
+ * 오류로 멈춘 세션들의 칸에 "계속 진행해"(영어 화면이면 "Please continue")를 입력한다. 하나씩 차례로 보낸다.
  * zellij 칸 밖(IntelliJ 터미널 등)이거나 칸을 못 찾은 세션은 건너뛰고 이름을 알린다.
  */
 export async function resumeSessions(sessions: AgentSession[], zellij: string): Promise<LaunchResult> {
-  if (sessions.length === 0) return fail('오류로 멈춘 세션이 없습니다');
+  if (sessions.length === 0) return fail(t('main.resumeNone'));
+  // 오류로 멈춘 세션에 보내는 말 — 화면 언어를 따른다
+  const resumeText = t('main.resumeText');
   const sent: string[] = [];
   const skipped: string[] = [];
   for (const session of sessions) {
@@ -167,15 +167,15 @@ export async function resumeSessions(sessions: AgentSession[], zellij: string): 
         skipped.push(session.name);
         continue;
       }
-      await typeInto(zellij, session.zellij, pane, RESUME_TEXT);
+      await typeInto(zellij, session.zellij, pane, resumeText);
       sent.push(session.name);
     } catch {
       skipped.push(session.name); // 그사이 zellij 세션이 끝났다
     }
   }
   const notes = [
-    sent.length > 0 ? `세션 ${sent.length}개에 "${RESUME_TEXT}" 를 보냈습니다(${sent.join(', ')})` : null,
-    skipped.length > 0 ? `${skipped.length}개는 zellij 칸을 찾지 못해 못 보냈습니다(${skipped.join(', ')}) — 그 창에서 직접 입력해 주세요` : null,
+    sent.length > 0 ? t('main.resumeSent', { count: sent.length, text: resumeText, names: sent.join(', ') }) : null,
+    skipped.length > 0 ? t('main.resumeSkipped', { count: skipped.length, names: skipped.join(', ') }) : null,
   ];
   return { ok: skipped.length === 0, message: notes.filter(Boolean).join(' · ') };
 }

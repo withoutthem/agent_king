@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>차수 검수 보고서</title>
+<title>Round audit report</title>
 <style>
   :root { color-scheme: light; --ink:#192e32; --muted:#506467; --line:#d5dedd; --accent:#006961; }
   * { box-sizing:border-box; }
@@ -41,18 +41,18 @@
 </style>
 <main>
   <header><div class="meta"><span id="round"></span><span class="stage" id="stage"></span></div>
-    <h1>차수 검수 보고서</h1><p id="summary"></p></header>
-  <section><h2>작업자별 판정<span id="harnessCount"></span></h2><div id="harnesses"></div></section>
-  <section><h2>검사 결과<span id="checkCount"></span></h2><div id="checks"></div></section>
+    <h1>Round audit report</h1><p id="summary"></p></header>
+  <section><h2>Verdict per Worker<span id="harnessCount"></span></h2><div id="harnesses"></div></section>
+  <section><h2>Checks<span id="checkCount"></span></h2><div id="checks"></div></section>
   <div class="notes">
-    <section><h2>수정한 사항</h2><div id="fixes"></div></section>
-    <section><h2>남은 위험</h2><div id="risks"></div></section>
+    <section><h2>Fixes</h2><div id="fixes"></div></section>
+    <section><h2>Remaining risks</h2><div id="risks"></div></section>
   </div>
-  <section><h2 id="decisionTitle">사용자 결정</h2><div id="decisions"></div>
+  <section><h2 id="decisionTitle">User decisions</h2><div id="decisions"></div>
     <div class="prompt" id="promptBox" hidden>
       <h3><label id="promptTitle" for="prompt"></label></h3>
-      <textarea id="prompt" readonly placeholder="항목을 선택하면 여기에 프롬프트가 표시됩니다."></textarea>
-      <button id="copy" type="button" disabled>프롬프트 복사</button><span role="status" id="feedback"></span>
+      <textarea id="prompt" readonly placeholder="Choose an option and the prompt appears here."></textarea>
+      <button id="copy" type="button" disabled>Copy prompt</button><span role="status" id="feedback"></span>
     </div>
   </section>
 </main>
@@ -67,16 +67,16 @@
     if (cls) node.className = cls;
     return node;
   };
-  document.title = data.round + ' · 검수 보고서';
+  document.title = data.round + ' · Audit report';
   byId('round').textContent = data.round;
-  byId('stage').textContent = final ? '최종 보고' : '결정 대기';
+  byId('stage').textContent = final ? 'Final report' : 'Awaiting decision';
   byId('summary').textContent = data.summary;
   function showRows(key, countId) {
     const rows = data[key];
-    byId(countId).textContent = rows.length + '건';
+    byId(countId).textContent = String(rows.length);
     for (const item of rows) {
       const row = element('div', undefined, 'row');
-      const tone = {일치:'good', 통과:'good', 불일치:'bad', 실패:'bad'}[item.status] || 'unknown';
+      const tone = {match:'good', pass:'good', mismatch:'bad', fail:'bad'}[item.status] || 'unknown';
       row.append(element(key === 'checks' ? 'code' : 'strong', item.name),
         element('span', item.status, 'badge ' + tone), element('p', item.detail));
       byId(key).append(row);
@@ -89,7 +89,7 @@
       const list = element('ul');
       for (const text of data[key]) list.append(element('li', text));
       byId(key).append(list);
-    } else byId(key).append(element('p', '없습니다.', 'muted'));
+    } else byId(key).append(element('p', 'None.', 'muted'));
   }
 
   const answers = [];
@@ -100,12 +100,12 @@
       const checked = group.querySelector('input:checked');
       input.hidden = checked !== custom;
       const answer = checked === custom ? input.value.trim() : checked?.value;
-      if (answer) lines.push('- ' + decision.question + '\n  대상·근거: ' + decision.context + '\n  결정: ' + answer);
+      if (answer) lines.push('- ' + decision.question + '\n  Target · evidence: ' + decision.context + '\n  Decision: ' + answer);
     }
     const instruction = final
-      ? '아래 결정을 다음 차수 분배 의도로 사용해 주세요. 결정한 작업은 제 TODO 구역의 기존 항목에 반영하고, 필요한 경우에만 추가해 주세요. 그 뒤 제가 지정한 Worker 수로 distribute를 실행해 주세요. 수를 지정하지 않았다면 먼저 물어봐 주세요.'
-      : '아래 결정을 반영해 진행 중인 audit을 이어가 주세요. 응답하지 않은 항목은 미결정으로 두세요.';
-    promptField.value = lines.length ? [data.round + ' 검수 결정', instruction, ...lines].join('\n\n') : '';
+      ? 'Use the decisions below as the distribution intent for the next round. Apply the decided work to the existing items in my TODO section, and add items only where needed. Then run distribute with the Worker count I give. If I did not give a count, ask me first.'
+      : 'Apply the decisions below and continue the audit in progress. Leave items without an answer undecided.';
+    promptField.value = lines.length ? [data.round + ' audit decisions', instruction, ...lines].join('\n\n') : '';
     byId('copy').disabled = !lines.length;
     byId('feedback').textContent = '';
   }
@@ -119,8 +119,8 @@
     group.append(label);
     return radio;
   }
-  byId('decisionTitle').textContent = final ? '다음 차수 결정' : '이번 검수 결정';
-  if (!data.decisions.length) byId('decisions').append(element('p', '결정할 항목이 없습니다.', 'muted'));
+  byId('decisionTitle').textContent = final ? 'Decisions for the next round' : 'Decisions for this audit';
+  if (!data.decisions.length) byId('decisions').append(element('p', 'Nothing to decide.', 'muted'));
   data.decisions.forEach((decision, i) => {
     const group = element('div', undefined, 'decision');
     const title = element('h3', decision.question);
@@ -129,25 +129,25 @@
     group.setAttribute('aria-labelledby', title.id);
     group.append(title, element('p', decision.context, 'context'));
     for (const option of decision.options) addChoice(group, i, option);
-    const custom = addChoice(group, i, '직접 입력');
+    const custom = addChoice(group, i, 'Write my own');
     const input = element('textarea');
     input.hidden = true;
-    input.setAttribute('aria-label', decision.question + '에 대한 직접 입력');
+    input.setAttribute('aria-label', 'Your own answer to: ' + decision.question);
     group.append(input);
     group.addEventListener('input', updatePrompt);
     answers.push({decision, group, custom, input});
     byId('decisions').append(group);
   });
   byId('promptBox').hidden = !answers.length;
-  byId('promptTitle').textContent = final ? '다음 distribute에 전달할 프롬프트' : '현재 audit에 전달할 프롬프트';
+  byId('promptTitle').textContent = final ? 'Prompt for the next distribute' : 'Prompt for the current audit';
   byId('copy').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(promptField.value);
-      byId('feedback').textContent = '복사했습니다.';
+      byId('feedback').textContent = 'Copied.';
     } catch {
       promptField.focus();
       promptField.select();
-      byId('feedback').textContent = '프롬프트를 선택했습니다. Ctrl+C 또는 ⌘C로 복사해 주세요.';
+      byId('feedback').textContent = 'The prompt is selected. Copy it with Ctrl+C or ⌘C.';
     }
   });
 </script>

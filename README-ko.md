@@ -6,7 +6,7 @@
 
 **TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
 
-[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.0.0/AgentKing-1.0.0-arm64.dmg)
+[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.1.0/AgentKing-1.1.0-arm64.dmg)
 
 [![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon 전용](https://img.shields.io/badge/macOS-Apple%20Silicon%20%EC%A0%84%EC%9A%A9-555?logo=apple&logoColor=white)](#설치)
@@ -41,6 +41,8 @@ TODO 만 적으면 Claude Code · Codex Worker 여럿이 일을 나눠 개발하
 
 > [!NOTE]
 > **macOS(Apple Silicon) 전용입니다.** 앱은 Ghostty · zellij · macOS 자동화로 세션을 띄우고 감시하므로 Windows · Linux 에서는 돌지 않습니다. 스킬과 설치 지시서도 macOS 에서만 확인했습니다.
+
+AgentKing 이 도움이 되셨다면 이 페이지 오른쪽 위의 ⭐ **Star** 를 눌러 주세요. 다른 개발자가 이 저장소를 찾는 데 도움이 됩니다. 감사합니다!
 
 ## 흐름 한눈에
 

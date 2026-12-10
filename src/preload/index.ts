@@ -18,6 +18,7 @@ const bridge: AgentKingBridge = {
   focusSession: (id) => ipcRenderer.invoke('session:focus', id),
   open: (path) => ipcRenderer.invoke('open', path),
   openConfig: () => ipcRenderer.invoke('config:open'),
+  setLanguage: (setting) => ipcRenderer.invoke('language:set', setting),
   terminal: {
     open: (cols, rows) => ipcRenderer.invoke('terminal:open', cols, rows),
     write: (data) => ipcRenderer.send('terminal:write', data),

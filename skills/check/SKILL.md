@@ -1,50 +1,50 @@
 ---
 name: check
-description: "짧고 빠른 검수. /check [초점] (Codex 는 $check) — 이 세션에서 한 작업만 검수하고, 확인한 결함을 바로 고친 뒤 관련 검사를 다시 돌려 보고한다. 차수 전체 정밀 검수는 /audit."
-argument-hint: "[검수 초점]"
+description: "Short, fast audit. /check [focus] ($check in Codex) — audits only the work done in this session, fixes the defects it confirms right away, reruns the related checks and reports. For an in-depth audit of a whole round, use /audit."
+argument-hint: "[audit focus]"
 disable-model-invocation: true
 ---
 
-# 범위
-- **이 세션에서 내가 바꾼 파일만** 본다. 다른 세션의 변경 · 이전 미커밋 변경은 보지 않는다.
-- 이 세션에서 바꾼 것이 없으면(/clear 직후 등) "이 세션에서 바꾼 것이 없습니다" 라고 알리고 멈춘다. 이모지도 쏘지 않는다.
-- 인자를 주면 그 말을 검수 초점으로 삼는다.
+# Scope
+- Look **only at files I changed in this session**. Do not look at other sessions' changes · earlier uncommitted changes.
+- If nothing was changed in this session (e.g. right after /clear), say "Nothing was changed in this session" and stop. Do not fire emoji either.
+- If an argument is given, use it as the audit focus.
 
-# 빠르게
-- 서브에이전트 · 워크플로를 쓰지 않는다. 혼자, 도구 호출 몇 번으로 끝낸다.
-- 이미 컨텍스트에 있는 내용은 다시 읽지 않는다. `git diff HEAD -- {내 파일}` 을 한 번 본다(새 파일은 `git ls-files --others --exclude-standard`).
+# Fast
+- Do not use subagents · workflows. Finish alone, in a few tool calls.
+- Do not re-read what is already in context. Look once at `git diff HEAD -- {my files}` (new files: `git ls-files --others --exclude-standard`).
 
-# 보는 것
-1. **diff**: 동작 결함 > 보안 > 정합성(계약 · 타입 · 이름 · 문서와 코드) > 프로젝트 코딩 규칙.
-   - 지적은 코드를 열어 사실인지 확인한 것만 남긴다. 의도한 선택(사용자 결정 · 사고처리)은 지적이 아니다.
-   - 스타일 · 취향은 지적하지 않는다. 정확성과 무관한 지적까지 고치면 쓸모없는 추상화와 일어날 수 없는 경우의 코드만 는다.
-2. **빠진 것**: 시킨 일 중 안 한 것, TODO 닫기, 종료 딱지처럼 규칙으로 정해진 마무리.
-3. **검사**: 바꾼 파일에 해당하는 타입 검사 · 린트 · 테스트를 한 번 돌린다(프로젝트 규칙 파일 「AI 작업 설정」의 검사 명령). 오래 걸리는 실기는 이 세션에서 만든 스크립트가 있을 때만 다시 돌린다.
+# What to look at
+1. **diff**: behavior defects > security > consistency (contracts · types · names · docs vs code) > project coding rules.
+   - Keep only findings you confirmed by opening the code. Intended choices (user decisions · incident log) are not findings.
+   - Do not point out style · taste. Fixing findings unrelated to correctness only adds useless abstractions and code for cases that cannot happen.
+2. **Missing**: requested work not done, TODO closing, and wrap-up the rules require, such as the done mark.
+3. **Checks**: run the type check · lint · tests for the changed files once (the check commands in the "AI work settings" section of the project rules file, titled `AI work settings` or `AI 작업 설정`). Rerun long hands-on checks only if this session made a script for them.
 
-# 고치기
-- 이 세션의 작업 범위 안에서 확인한 결함은 **별도 확인 없이 모두 고친다.** 같은 파일에 섞인 다른 작업의 변경은 보존한다.
-- 고친 뒤 관련 검사를 다시 돌린다. 검사에서 같은 범위의 결함이 확인되면 고치고 다시 검사한다.
-- 권한이나 작업 범위 때문에 고치지 못한 결함은 이유와 함께 보고한다.
-- TODO · harness 는 고치지 않는다. 폴더 · 파일 이름도 바꾸지 않는다. 빠진 마무리는 보고만 한다.
+# Fix
+- Fix **every defect confirmed within this session's scope, without asking**. Keep other work's changes mixed into the same file.
+- After fixing, rerun the related checks. If they confirm defects in the same scope, fix and check again.
+- Report defects you could not fix because of permissions or scope, with the reason.
+- Do not edit the TODO · harness. Do not rename folders · files either. Only report missing wrap-up.
 
-# 보고 (10줄 이내)
-- 첫 줄 = 결론(결함 없음 / 결함 N건 중 N건 수정, N건 미해결).
-- 돌린 검사와 결과. **실패한 것 · 못 돌린 것은 그대로 적는다.**
-- 지적이 있으면 번호 · 파일:줄 · 어떤 때 무엇이 틀어지는지 · 수정 내용 또는 미해결 이유를 한 줄씩 적는다.
+# Report (10 lines or fewer, in the language the user writes in)
+- First line = conclusion (no defects / N of N defects fixed, N unresolved).
+- Checks run and their results. **Write failures · checks you could not run as they are.**
+- If there are findings, one line each: number · file:line · when what goes wrong · the fix or why it is unresolved.
 
-# 맨 마지막 — 이모지
-- 수정과 검사 결과 확인을 마친 뒤, 보고 **맨 끝에** 이모지만으로 된 줄을 **두 줄 이상** 쏜다. 화면에서 한눈에 띄게 줄마다 15개 이상 꽉 채운다.
-- 이모지 뒤에는 아무 글도 쓰지 않는다. 아직 도는 검사가 있으면 쏘지 않는다.
-- 미해결 결함이 하나라도 있으면 모든 이모지 줄을 해골 이모지(💀)로만 채운다. 미해결 결함이 없으면 축하 이모지를 쓰고 🎉 를 꼭 넣는다.
-- AgentKing 은 보고에 💀 가 있으면 결함, 💀 없이 🎉 가 있으면 통과로 본다. 그래서 통과 보고에는 💀 를 어디에도 쓰지 않는다("💀 없음" 같은 글도).
+# At the very end — emoji
+- After fixing and confirming check results, fire **two or more** lines made only of emoji at the **very end** of the report. Fill each line with 15 or more so it stands out on screen.
+- Write nothing after the emoji. Do not fire them while a check is still running.
+- If even one defect is unresolved, fill every emoji line with skull emoji (💀) only. If no defect is unresolved, use celebration emoji and always include 🎉.
+- AgentKing reads a 💀 in the report as defects, and 🎉 without 💀 as a pass. So a passing report has no 💀 anywhere (not even text like "no 💀").
 
-미해결 결함이 없을 때
+When no defect is unresolved
 
 🎉🎊✨🚀🔥💯🏆🥳🎆🎇🌟⭐💥🙌👏🎉🎊✨🚀🔥
 ✅💚🟢🎯💎👑🦄🌈🍾🥂🎈🎁🏅🥇⚡✅💚🟢🎯💎
 🚀🔥💯🏆🥳🎆🎇🌟⭐💥🙌👏🎉🎊✨🚀🔥💯🏆🥳
 
-미해결 결함이 있을 때
+When a defect is unresolved
 
 💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀
 💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀

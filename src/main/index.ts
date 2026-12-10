@@ -1,8 +1,12 @@
+// 언어를 가장 먼저 초기화한다 — 다른 모듈이 글을 만들기 전에
+import './i18n';
 import { join } from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron';
+import { t } from 'i18next';
 import { isResting } from '../shared/session';
 import type { LaunchRequest, Snapshot } from '../shared/types';
-import { configPath, loadConfig } from './config';
+import { LANGUAGE_SETTINGS } from '../shared/i18n';
+import { configPath, loadConfig, saveLanguage } from './config';
 import { killSessions } from './killer';
 import { launch } from './launcher';
 import { Monitor } from './monitor';
@@ -96,12 +100,12 @@ void app.whenReady().then(() => {
     const result = await killSessions(targets, loadConfig().config.programs.zellij);
     const skipped = found.length - targets.length;
     if (skipped === 0) return result;
-    return { ...result, message: `${result.message} · 그사이 쉬는 중이 아니게 된 세션 ${skipped}개는 남겼습니다` };
+    return { ...result, message: t('main.killSkippedResting', { message: result.message, count: skipped }) };
   });
   ipcMain.handle('check:send', async (_event, id: unknown) => {
     const snapshot = await monitor.take();
     const session = snapshot.sessions.find((candidate) => candidate.id === id);
-    if (!session) return { ok: false, message: '세션을 찾지 못했습니다(이미 끝났을 수 있습니다)' };
+    if (!session) return { ok: false, message: t('main.sessionNotFound') };
     return sendCheck(session, loadConfig().config.programs.zellij);
   });
   ipcMain.handle('resume:errored', async () => {
@@ -115,13 +119,23 @@ void app.whenReady().then(() => {
   ipcMain.handle('session:focus', (_event, id: unknown) => {
     // 누르자마자 옮겨 가게 방금 보낸 상태(2초 이내)로 찾는다. 그사이 끝난 세션이면 zellij 명령이 실패로 알린다
     const session = latest?.sessions.find((candidate) => candidate.id === id);
-    if (!session) return { ok: false, message: '세션을 찾지 못했습니다(이미 끝났을 수 있습니다)' };
+    if (!session) return { ok: false, message: t('main.sessionNotFound') };
     return focusSession(session, loadConfig().config.programs.zellij);
   });
   ipcMain.handle('open', (_event, path: unknown) => openInHarness(path, loadConfig().config));
   ipcMain.handle('config:open', async () => {
     loadConfig(); // 없으면 기본값으로 만든다
     await shell.openPath(configPath());
+  });
+  ipcMain.handle('language:set', async (_event, setting: unknown) => {
+    const found = LANGUAGE_SETTINGS.find((candidate) => candidate === setting);
+    if (!found) return { ok: false, message: t('main.configLanguage') };
+    const error = saveLanguage(found);
+    if (error) return { ok: false, message: t('main.languageSaveFailed', { reason: error }) };
+    // 다음 주기(2초)를 기다리지 않고 바로 새 언어로 보낸다
+    latest = await monitor.take();
+    mainWindow?.webContents.send('snapshot', latest);
+    return { ok: true, message: '' };
   });
   ipcMain.handle('terminal:open', (event, cols: number, rows: number) => openTerminal(event.sender, cols, rows));
   ipcMain.on('terminal:write', (_event, data: string) => writeTerminal(data));

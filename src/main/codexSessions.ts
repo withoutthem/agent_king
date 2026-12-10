@@ -1,6 +1,7 @@
 import { closeSync, openSync, readdirSync, readSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
+import { t } from 'i18next';
 import type { AgentSession } from '../shared/types';
 import { Conversation } from './conversation';
 import { arr, obj, oneLine, str, time, type Json } from './json';
@@ -132,7 +133,7 @@ const applyEntry = (entry: Json, followed: Followed): void => {
         return;
       }
       case 'reasoning':
-        conversation.event('생각 중', at);
+        conversation.event(t('activity.thinking'), at);
         return;
     }
   }
@@ -182,7 +183,7 @@ export class CodexWatcher {
         state,
         startedAt: running.startedAt,
         title: null,
-        activity: followed ? followed.conversation.activity(state, followed.since) : { text: '입력 대기', at: running.startedAt },
+        activity: followed ? followed.conversation.activity(state, followed.since) : { text: t('activity.waitingInput'), at: running.startedAt },
         lastPrompt: followed?.conversation.lastPrompt ?? null,
         harness: followed?.conversation.harness ?? null,
         task: followed?.conversation.task ?? null,

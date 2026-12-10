@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { app } from 'electron';
+import { t } from 'i18next';
+import { LANGUAGE_SETTINGS, type LanguageSetting } from '../shared/i18n';
 import type { ModelChoice } from '../shared/types';
 import { arr, num, obj, str, type Json } from './json';
 
@@ -19,6 +21,8 @@ export interface ProjectConfig {
 }
 
 export interface Config {
+  /** 화면 언어 — auto 는 macOS 언어를 따른다(한국어가 아니면 영어) */
+  language: LanguageSetting;
   projects: ProjectConfig[];
   models: ModelChoice[];
   /** 실행 파일 경로 */
@@ -32,6 +36,7 @@ export interface Config {
 const home = homedir();
 
 export const DEFAULT_CONFIG: Config = {
+  language: 'auto',
   projects: [],
   models: [
     { cli: 'claude', id: 'claude-opus-5-5', label: 'Claude · Opus 5.5' },
@@ -47,8 +52,16 @@ export const DEFAULT_CONFIG: Config = {
 export const configPath = (): string => join(app.getPath('userData'), 'config.json');
 
 const need = <T>(value: T | null, what: string): T => {
-  if (value === null) throw new Error(`${what} 값이 없거나 모양이 틀립니다`);
+  if (value === null) throw new Error(t('main.configInvalid', { what }));
   return value;
+};
+
+/** 빠졌으면 기본값(auto), 틀린 값이면 오류 */
+const parseLanguage = (value: unknown): LanguageSetting => {
+  if (value === undefined) return DEFAULT_CONFIG.language;
+  const found = LANGUAGE_SETTINGS.find((setting) => setting === value);
+  if (!found) throw new Error(t('main.configLanguage'));
+  return found;
 };
 
 const parseProject = (value: unknown, index: number): ProjectConfig => {
@@ -63,7 +76,7 @@ const parseProject = (value: unknown, index: number): ProjectConfig => {
 const parseModel = (value: unknown, index: number): ModelChoice => {
   const model = need(obj(value), `models[${index}]`);
   const cli = str(model.cli);
-  if (cli !== 'claude' && cli !== 'codex') throw new Error(`models[${index}].cli 는 claude 나 codex 여야 합니다`);
+  if (cli !== 'claude' && cli !== 'codex') throw new Error(t('main.configCli', { index }));
   return { cli, id: need(str(model.id), `models[${index}].id`), label: need(str(model.label), `models[${index}].label`) };
 };
 
@@ -71,6 +84,7 @@ const parseModel = (value: unknown, index: number): ModelChoice => {
 const parseConfig = (data: Json): Config => {
   const programs = obj(data.programs) ?? {};
   return {
+    language: parseLanguage(data.language),
     projects: 'projects' in data ? arr(data.projects).map(parseProject) : DEFAULT_CONFIG.projects,
     models: 'models' in data ? arr(data.models).map(parseModel) : DEFAULT_CONFIG.models,
     programs: {
@@ -83,6 +97,22 @@ const parseConfig = (data: Json): Config => {
   };
 };
 
+/**
+ * 언어 버튼 — 설정 파일의 language 칸만 바꿔 저장한다. 다른 칸은 읽은 그대로 둔다.
+ * 파일이 틀려 못 읽으면 덮어쓰지 않고 그 까닭을 돌려준다(사용자가 고치던 내용을 지우지 않게). 저장했으면 null
+ */
+export function saveLanguage(setting: LanguageSetting): string | null {
+  loadConfig(); // 없으면 기본값으로 만든다
+  const path = configPath();
+  try {
+    const data = need(obj(JSON.parse(readFileSync(path, 'utf8'))), t('main.configFile'));
+    writeFileSync(path, `${JSON.stringify({ ...data, language: setting }, null, 2)}\n`);
+    return null;
+  } catch (error) {
+    return (error as Error).message;
+  }
+}
+
 /** 설정을 읽는다. 파일이 없으면 기본값으로 만들고, 틀렸으면 기본값과 그 까닭을 돌려준다 */
 export function loadConfig(): { config: Config; error: string | null } {
   const path = configPath();
@@ -92,9 +122,9 @@ export function loadConfig(): { config: Config; error: string | null } {
     return { config: DEFAULT_CONFIG, error: null };
   }
   try {
-    const data = need(obj(JSON.parse(readFileSync(path, 'utf8'))), '설정 파일');
+    const data = need(obj(JSON.parse(readFileSync(path, 'utf8'))), t('main.configFile'));
     return { config: parseConfig(data), error: null };
   } catch (error) {
-    return { config: DEFAULT_CONFIG, error: `설정 파일을 못 읽어 기본값을 씁니다 — ${(error as Error).message}` };
+    return { config: DEFAULT_CONFIG, error: t('main.configFallback', { reason: (error as Error).message }) };
   }
 }
