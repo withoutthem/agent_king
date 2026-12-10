@@ -4,7 +4,7 @@
 
 # AgentKing
 
-**Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole batch.**
+**Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
 [![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.0.0/AgentKing-1.0.0-arm64.dmg)
 
@@ -21,7 +21,7 @@
 Start Claude Code in your project folder (`claude`) and send the sentence below as is. It installs the 4 skills and prepares the project (TODO.md · harness folder).
 
 ```text
-Clone https://github.com/withoutthem/agent_king into ~/agent_king, then install the skills and prepare this project by following docs/설치.md inside it
+Clone https://github.com/withoutthem/agent_king into ~/agent_king, then install the skills and prepare this project by following docs/install.md inside it
 ```
 
 Get the app with the **Download** button above. If a warning appears the first time you open it, see [Install the app](#1-install-the-app--dmg). The full steps are in [Install](#install), and other versions are in [Releases](https://github.com/withoutthem/agent_king/releases).
@@ -36,7 +36,7 @@ Get the app with the **Download** button above. If a warning appears the first t
 
 </div>
 
-A development flow where you only write a TODO: several Claude Code · Codex Workers split the work, check their own results, and at the end the whole batch is audited.
+A development flow where you only write a TODO: several Claude Code · Codex Workers split the work, check their own results, and at the end the whole round is audited.
 This repository contains the **4 skills** that make up the flow, and **AgentKing**, a macOS app that launches and monitors the whole flow from one screen.
 
 > [!NOTE]
@@ -50,7 +50,7 @@ flowchart LR
   B --> C["③ /distribute<br/>split the work"]
   C --> D["④ /start<br/>Workers implement in parallel"]
   D --> E["⑤ /check<br/>per-session review"]
-  E --> F["⑥ /audit<br/>batch audit"]
+  E --> F["⑥ /audit<br/>round audit"]
   F --> G["Commit<br/>human review"]
 ```
 
@@ -61,7 +61,7 @@ flowchart LR
 | ③ `/distribute` | Splits the tasks into N groups whose files do not overlap, and writes a work order (harness) for each group | 1 distribute session |
 | ④ `/start` | N Workers implement their own harness in parallel, fixing until the checks pass | N Worker sessions |
 | ⑤ `/check` | In a finished Worker session, quickly reviews and fixes only what that session changed (optional) | That Worker session |
-| ⑥ `/audit` | When all Workers are done, a new session audits the whole batch in depth and writes a report | 1 audit session |
+| ⑥ `/audit` | When all Workers are done, a new session audits the whole round in depth and writes a report | 1 audit session |
 | Commit | A human reads the report and diff, then commits | Human |
 
 - Each step is a separate Claude Code (or Codex) session. Sessions do not talk to each other; they pick up the work only by reading the **harness file** (work order and log in one).
@@ -70,7 +70,7 @@ flowchart LR
 
 ## Real screens
 
-![AgentKing in use (project names · paths hidden) — 9 Workers implementing one batch in parallel. Left: running sessions, right: harness flow](docs/images/app-live.png)
+![AgentKing in use (project names · paths hidden) — 9 Workers implementing one round in parallel. Left: running sessions, right: harness flow](docs/images/app-live.png)
 
 Press **Run Workers** once in the app and it launches all Workers at once in zellij panes inside a Ghostty window. Each pane runs one Claude Code Worker that implements and checks its own harness. One window holds up to 8 panes; beyond that a new window opens.
 
@@ -86,9 +86,9 @@ Press **Run Workers** once in the app and it launches all Workers at once in zel
   1. [Folder structure](#1-folder-structure)
   2. [Writing the TODO](#2-writing-the-todo)
   3. [Distribute — /distribute](#3-distribute--distribute-n-intent)
-  4. [Run Workers — /start](#4-run-workers--start-agentname-batch-folder)
+  4. [Run Workers — /start](#4-run-workers--start-agentname-round-folder)
   5. [Session review — /check](#5-session-review--check-focus-optional)
-  6. [Batch audit — /audit](#6-batch-audit--audit-batch)
+  6. [Round audit — /audit](#6-round-audit--audit-round)
   7. [Review · commit](#7-review--commit)
 - [Screen guide](#screen-guide)
 - [Config file](#config-file)
@@ -132,9 +132,9 @@ The flow works with the skills alone, without the app. In that case, open termin
 
 Start Claude Code **in the project folder** where you will use the flow (`claude`) and say:
 
-> Clone https://github.com/withoutthem/agent_king into ~/agent_king, then install the skills and prepare this project by following docs/설치.md inside it
+> Clone https://github.com/withoutthem/agent_king into ~/agent_king, then install the skills and prepare this project by following docs/install.md inside it
 
-Claude Code reads [docs/설치.md](docs/설치.md) and does the following. It asks before overwriting any file.
+Claude Code reads [docs/install.md](docs/install.md) and does the following. It asks before overwriting any file.
 
 - Installs the 4 skills (`distribute` · `start` · `check` · `audit`) and the reviewer agent into `~/.claude/`. If Codex is present, it links them to Codex as well.
 - Creates `docs/TODO.md`, `docs/harness/`, and the "AI 작업 설정" (AI work settings) section of the rules file (CLAUDE.md) in the project.
@@ -143,7 +143,7 @@ Claude Code reads [docs/설치.md](docs/설치.md) and does the following. It as
 
 To add another project, say this in that project's folder:
 
-> Prepare this project by following "4. 프로젝트 준비" (project setup) in ~/agent_king/docs/설치.md
+> Prepare this project by following "4. Project setup" in ~/agent_king/docs/install.md
 
 > **You need at least one commit.** Workers and `/audit` look at changes with `git diff HEAD`. If the repository has no commits yet, commit first.
 
@@ -161,20 +161,20 @@ MyApp/
 └── docs/
     ├── TODO.md                      task list
     └── harness/
-        ├── 261208-1차(종료)/         batch that has been audited
+        ├── 261208-1차(종료)/         round that has been audited
         │   ├── LoginAgent(종료).md
         │   ├── OrderAgent(종료).md
         │   └── 검수보고서.html
-        └── 261209-1차/               batch in progress
+        └── 261209-1차/               round in progress
             ├── PreviewAgent(종료).md  finished Worker
             └── SearchAgent.md         working Worker
 ```
 
 | Name | Rule |
 |---|---|
-| Batch folder | `{YYMMDD}-{N}차` — created by `/distribute`. Distributing again on the same day makes batch 2, 3, … |
+| Round folder | `{YYMMDD}-{N}차` — created by `/distribute`. Distributing again on the same day makes round 2, 3, … |
 | harness | `{PascalCase}Agent.md` — one file per Worker |
-| `(종료)` | The "done" tag. Added to the harness name when a Worker finishes, and to the batch folder name when `/audit` finishes. The app and skills use this tag to tell what is finished |
+| `(종료)` | The "done" tag. Added to the harness name when a Worker finishes, and to the round folder name when `/audit` finishes. The app and skills use this tag to tell what is finished |
 
 "AI 작업 설정" holds the user name · TODO location · how to close a line · editing tool · shared files · check commands · harness location. The skills follow these values, so change per-project differences here.
 
@@ -211,7 +211,7 @@ What the distribute session does:
 
 1. Numbers the open lines (`- [ ]`) in your section T1, T2, ….
 2. Splits them into **exactly N groups** whose files do not overlap. It also avoids overlap with other harnesses that are not finished yet.
-3. Writes a harness for each group — `docs/harness/{today}-{batch}차/{Name}Agent.md`.
+3. Writes a harness for each group — `docs/harness/{today}-{round}차/{Name}Agent.md`.
 4. Reports the assignment table (0 missing · 0 duplicated) and how many questions Workers will ask.
 
 - It does not change code or the TODO.
@@ -233,11 +233,11 @@ What one harness contains:
 | Reading order | File sections to read first |
 | Work summary · incident log · final report | Log sections the Worker fills in |
 
-### 4. Run Workers — `/start {AgentName} {batch folder}`
+### 4. Run Workers — `/start {AgentName} {round folder}`
 
 | AgentKing | Without the app |
 |---|---|
-| **Run Workers N** on the batch card — launches every Worker that is not finished and not running. ▶ on a **Not started** Worker row launches only that Worker | For each Worker, in the repository folder, `claude` → `/start SearchAgent docs/harness/261209-1차` |
+| **Run Workers N** on the round card — launches every Worker that is not finished and not running. ▶ on a **Not started** Worker row launches only that Worker | For each Worker, in the repository folder, `claude` → `/start SearchAgent docs/harness/261209-1차` |
 
 - The app opens up to 8 zellij panes in one new Ghostty window, starting one every 3 seconds.
 - If you choose Codex as the model, it launches with `$start`.
@@ -245,15 +245,15 @@ What one harness contains:
 What a Worker does:
 
 1. Reads only its own harness · "AI 작업 설정" · the reading-order sections · its owned files.
-2. Asks the "user decisions" and any questions that came up while reading, **all at once**. **A human answers** (the app shows it as "Needs attention"). It does not build that part until it gets an answer.
+2. Asks the "user decisions" and any questions that came up while reading, **all at once**. **A human answers** (the app shows it as "Needs you"). It does not build that part until it gets an answer.
 3. Changes only its owned files. Bugs found outside its scope are not fixed; it adds one line to the TODO instead.
 4. Fixes and reruns the done-criteria checks **until they pass**.
 5. Closes its TODO lines with `- [x]`, writes the final report, and adds `(종료)` to the harness name.
-6. If all Workers in the batch are done, it says "run `/audit {batch}` in a new session".
+6. If all Workers in the round are done, it says "run `/audit {round}` in a new session".
 
-The batch card shows a progress bar (`1/5 done`), each Worker's status (Working · Idle · Needs attention · Done · Not started), and the last line of its "work summary".
+The round card shows a progress bar (`1/5 done`), each Worker's status (Working · Idle · Needs you · Done · Not started), and the last line of its "work summary".
 
-<img src="docs/images/harness.png" alt="Harness flow — a batch in progress, a batch ready for audit, an audited batch" width="345">
+<img src="docs/images/harness.png" alt="Harness flow — a round in progress, a round ready for audit, an audited round" width="345">
 
 ### 5. Session review — `/check [focus]` (optional)
 
@@ -266,29 +266,29 @@ For important Workers, run `/check` **in that session** after it finishes.
 - It looks only at files this session changed. Confirmed defects are fixed right away and the checks are rerun.
 - It reports in 10 lines or fewer and ends with a 🎉 line (no unresolved defects) or a 💀 line (unresolved defects). The /check field on the app card also shows `🎉 Pass` · `💀 Defects`.
 
-### 6. Batch audit — `/audit [batch]`
+### 6. Round audit — `/audit [round]`
 
-When every Worker in the batch is `(종료)`, the **Audit** button on the batch card is highlighted and the **Awaiting audit** count in the header goes up.
+When every Worker in the round is `(종료)`, the **Audit** button on the round card is highlighted and the **Awaiting audit** count in the header goes up.
 
 | AgentKing | Without the app |
 |---|---|
-| **Audit** on the batch card → model → **Launch** (new session) | In the repository folder, a **new session** `claude` → `/audit 261209-1차` |
+| **Audit** on the round card → model → **Launch** (new session) | In the repository folder, a **new session** `claude` → `/audit 261209-1차` |
 
 What the audit session does:
 
 1. Reads each harness's scope · owned files · user decisions · final report and compares them with the actual `git diff`.
 2. Launches a `harness-reviewer`, which knows nothing about how the code was written, for each group in parallel (for small changes it reviews directly).
-3. Opens the code to confirm each finding is real. Reruns the checks on the whole batch, and checks that the TODO was closed properly.
-4. Fixes defects. If something needs a human decision, it writes `검수보고서.html` (review) in the batch folder and waits. Copy the answers you choose in the report and paste them into that session to continue.
-5. When everything is done, it writes `검수보고서.html` (final) and adds `(종료)` to the batch folder name.
+3. Opens the code to confirm each finding is real. Reruns the checks on the whole round, and checks that the TODO was closed properly.
+4. Fixes defects. If something needs a human decision, it writes `검수보고서.html` (review) in the round folder and waits. Copy the answers you choose in the report and paste them into that session to continue.
+5. When everything is done, it writes `검수보고서.html` (final) and adds `(종료)` to the round folder name.
 
-Open `검수보고서.html` (the audit report) with the report icon on the batch card. Of audited batches, only today's keep their card. A batch distributed on an earlier day loses its card the moment its audit finishes, so open that report directly from the batch folder (`… (종료)/검수보고서.html`).
+Open `검수보고서.html` (the audit report) with the report icon on the round card. Of audited rounds, only today's keep their card. A round distributed on an earlier day loses its card the moment its audit finishes, so open that report directly from the round folder (`… (종료)/검수보고서.html`).
 
 ### 7. Review · commit
 
 A human reads the report and `git diff`, then commits. Workers and audit sessions do not commit · push unless told to.
 Because several Workers change the same working folder at the same time, it is safest to review and commit everything together after the audit.
-For the next round, write new TODO lines and repeat from step 3.
+For more work, write new TODO lines and repeat from step 3.
 
 ---
 
@@ -300,10 +300,10 @@ For the next round, write new TODO lines and repeat from step 3.
 |---|---|
 | Left — session cards | One character card per running Claude Code · Codex session, grouped by launch folder. The character bounces while working and dozes with closed eyes while idle |
 | Card contents | Name · status · conversation title · folder · current activity (for how many seconds) · last command (how many minutes ago) · assigned work · /check result. For sessions running in a zellij pane, clicking the card brings that terminal window to the front |
-| Header | Filters for All · Working · Idle · Needs attention, Awaiting audit, **Resume errors** (types "계속 진행해" (keep going) into sessions stopped by network · server errors), **Quit all** · **Quit idle sessions** (keeps Needs attention · Stopped by error), **Terminal** (a shell below the app), notifications, settings |
-| Folder row | **Quit all in this folder** · **Quit idle sessions** for that folder (keeps Needs attention · Stopped by error) |
-| Right — harness flow | Batches from the last 3 days for each configured repository. Of audited batches, only today's are shown. Collapse with `>` |
-| Batch card | **Run Workers** · **Audit**, progress bar, open batch folder · open audit report, **Quit N running Workers** |
+| Header | Filters for All · Working · Idle · Needs you, Awaiting audit, **Resume errored** (types "Please continue" into sessions stopped by network · server errors), **Quit all** · **Quit idle** (keeps Needs you · Stopped (error)), **Terminal** (a shell below the app), notifications, settings |
+| Folder row | **Quit all in folder** · **Quit idle** for that folder (keeps Needs you · Stopped (error)) |
+| Right — harness flow | Rounds from the last 3 days for each configured repository. Of audited rounds, only today's are shown. Collapse with `>` |
+| Round card | **Run Workers** · **Audit**, progress bar, open round folder · open audit report, **Quit N running Workers** |
 | Worker row | Click the name to open the harness file. Status · send /check · quit session · (if not started) ▶ run |
 
 Cards have four states.
@@ -312,12 +312,12 @@ Cards have four states.
 |---|---|
 | Working | Generating a reply or running a tool |
 | Idle | Waiting for input |
-| Needs attention | Asked a question, or a Worker that has not marked `(종료)` yet is idle — a human should look |
-| Stopped by error | Stopped by a network · server error — continue with **Resume errors** in the header |
+| Needs you | Asked a question, or a Worker that has not marked `(종료)` yet is idle — a human should look |
+| Stopped (error) | Stopped by a network · server error — continue with **Resume errored** in the header |
 
-Codex sessions have no conversation title (named `codex-{pid}`), and "Stopped by error" is not detected for them, so they show as Idle.
+Codex sessions have no conversation title (named `codex-{pid}`), and "Stopped (error)" is not detected for them, so they show as Idle.
 
-With notifications on, macOS notifications tell you about Worker completion · Needs attention · /check results · audits ready to run. Notifications only arrive while the app window is open — closing the window stops them even if the app stays in the Dock. The Dock icon shows the number of things for a human to look at (Needs attention sessions + batches to audit), even with the window closed.
+With notifications on, macOS notifications tell you about Worker completion · Needs you · /check results · audits ready to run. Notifications only arrive while the app window is open — closing the window stops them even if the app stays in the Dock. The Dock icon shows the number of things for a human to look at (Needs you sessions + rounds to audit), even with the window closed.
 
 ---
 
@@ -340,7 +340,8 @@ With notifications on, macOS notifications tell you about Worker completion · N
     "zellij": "/opt/homebrew/bin/zellij"
   },
   "codexFlags": "-c model_reasoning_effort=high",
-  "staggerSeconds": 3
+  "staggerSeconds": 3,
+  "language": "auto"
 }
 ```
 
@@ -351,6 +352,7 @@ With notifications on, macOS notifications tell you about Worker completion · N
 | `programs` | Paths to the claude · codex · zellij executables |
 | `codexFlags` | Arguments passed to codex |
 | `staggerSeconds` | Delay between Worker launches (seconds) |
+| `language` | App language — `auto` follows the macOS language (Korean if your first macOS language is Korean, otherwise English). `en` · `ko` fix it regardless of the macOS language |
 
 Missing fields are filled with defaults. If the file is invalid, the app uses defaults and shows the reason at the top of the screen.
 
@@ -359,10 +361,10 @@ Missing fields are filled with defaults. If the file is invalid, the app uses de
 ## FAQ
 
 - **Does it work without the app?** Yes. The skills alone give the same flow. The app takes care of launching and monitoring.
-- **A Worker asked a question and is waiting.** Find it with the **Needs attention** filter in the header. For sessions the app launched (zellij panes), clicking the card brings that window to the front; for other sessions, go to the terminal you launched them from. Answer there.
+- **A Worker asked a question and is waiting.** Find it with the **Needs you** filter in the header. For sessions the app launched (zellij panes), clicking the card brings that window to the front; for other sessions, go to the terminal you launched them from. Answer there.
 - **I want to stop a Worker midway.** Tell that session to stop; it logs its progress up to that point and stops. Quitting a session from the app ends the process, so no final report is left.
 - **Two Workers need to change the same file.** If distribution cannot avoid it, it writes the overlapping places and which side changes first in the "Agents running alongside" section of both harnesses.
-- **Several people use one repository.** Give each person their own TODO section `## {name}` and harness folder `docs/harness/{name}/`. If you say "several people will use it" during install, Claude Code sets it up that way ([docs/설치.md](docs/설치.md) 4-5).
+- **Several people use one repository.** Give each person their own TODO section `## {name}` and harness folder `docs/harness/{name}/`. If you say "several people will use it" during install, Claude Code sets it up that way ([docs/install.md](docs/install.md) 4-5).
 - **I want to adapt the skills to my way of working.** Change per-project values in "AI 작업 설정". To change the flow itself, edit the SKILL.md files in `~/.claude/skills/`. When updating skills, any skill you changed is diffed and you are asked before it is overwritten.
 
 ---
@@ -370,8 +372,8 @@ Missing fields are filled with defaults. If the file is invalid, the app uses de
 ## Update · uninstall
 
 - **Update the app**: download the new DMG from [Releases](https://github.com/withoutthem/agent_king/releases/latest) and replace AgentKing in Applications. The config file stays as is.
-- **Update the skills**: tell Claude Code "git pull ~/agent_king and follow 「업데이트」 (update) in docs/설치.md".
-- **Uninstall**: tell Claude Code "follow 「지우기」 (uninstall) in ~/agent_king/docs/설치.md". It asks whether to delete the project's TODO · harness records.
+- **Update the skills**: tell Claude Code "git pull ~/agent_king and follow 'Update' in docs/install.md".
+- **Uninstall**: tell Claude Code "follow 'Uninstall' in ~/agent_king/docs/install.md". It asks whether to delete the project's TODO · harness records.
 
 ---
 
@@ -389,7 +391,7 @@ npm run dmg           # distributable dist/AgentKing-{version}-arm64.dmg
 ## Good to know
 
 - **The app monitors sessions by reading Claude Code · Codex local log files** (`~/.claude/sessions` · `~/.claude/projects` · `~/.codex/sessions`). These are not official APIs, so monitoring may break when the CLI version changes. Verified on Claude Code 2.1.339 · Codex CLI 0.174.
-- The skills and docs are in Korean. Batch folder names (`261209-1차`) and the `(종료)` tag are also kept in Korean.
+- The skills and docs are in Korean. Round folder names (`261209-1차`) and the `(종료)` tag are also kept in Korean.
 
 ## License
 

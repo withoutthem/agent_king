@@ -21,7 +21,7 @@
 프로젝트 폴더에서 Claude Code 를 켜고(`claude`) 아래 문장을 그대로 보내면 됩니다. 스킬 4개 설치와 프로젝트 준비(TODO.md · harness 폴더)까지 해 줍니다.
 
 ```text
-https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/설치.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘
+https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/install-ko.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘
 ```
 
 앱은 위 **다운로드하기** 버튼으로 받습니다. 처음 열 때 경고가 뜨면 [앱 설치](#1-앱-설치--dmg) 를 보세요. 자세한 과정은 [설치](#설치) 절에 있고, 다른 버전은 [Releases](https://github.com/withoutthem/agent_king/releases) 에 있습니다.
@@ -132,9 +132,9 @@ flowchart LR
 
 흐름을 쓸 **프로젝트 폴더에서** Claude Code 를 켜고(`claude`) 이렇게 말합니다.
 
-> https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/설치.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘
+> https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/install-ko.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘
 
-Claude Code 가 [docs/설치.md](docs/설치.md) 를 읽고 다음을 합니다. 파일을 덮어쓰기 전에는 묻습니다.
+Claude Code 가 [docs/install-ko.md](docs/install-ko.md) 를 읽고 다음을 합니다. 파일을 덮어쓰기 전에는 묻습니다.
 
 - 스킬 4개(`distribute` · `start` · `check` · `audit`)와 리뷰어 에이전트를 `~/.claude/` 에 설치합니다. Codex 가 있으면 Codex 에도 연결합니다.
 - 프로젝트에 `docs/TODO.md`, `docs/harness/`, 규칙 파일(CLAUDE.md)의 「AI 작업 설정」 절을 만듭니다.
@@ -143,7 +143,7 @@ Claude Code 가 [docs/설치.md](docs/설치.md) 를 읽고 다음을 합니다.
 
 다른 프로젝트를 더할 때는 그 프로젝트 폴더에서 이렇게 말합니다.
 
-> ~/agent_king/docs/설치.md 의 「4. 프로젝트 준비」대로 이 프로젝트를 준비해줘
+> ~/agent_king/docs/install-ko.md 의 「4. 프로젝트 준비」대로 이 프로젝트를 준비해줘
 
 > **첫 커밋이 있어야 합니다.** Worker 와 `/audit` 은 `git diff HEAD` 로 변경을 봅니다. 커밋이 하나도 없는 저장소라면 먼저 커밋하세요.
 
@@ -340,7 +340,8 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
     "zellij": "/opt/homebrew/bin/zellij"
   },
   "codexFlags": "-c model_reasoning_effort=high",
-  "staggerSeconds": 3
+  "staggerSeconds": 3,
+  "language": "auto"
 }
 ```
 
@@ -351,6 +352,7 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 | `programs` | claude · codex · zellij 실행 파일 경로 |
 | `codexFlags` | codex 에 붙이는 인자 |
 | `staggerSeconds` | Worker 사이 기동 간격(초) |
+| `language` | 앱 화면 언어 — `auto` 는 macOS 언어를 따른다(macOS 첫 언어가 한국어면 한국어, 아니면 영어). `ko` · `en` 은 macOS 언어와 상관없이 고정한다. macOS 는 영어로 쓰고 앱은 한국어로 보려면 `"ko"` |
 
 빠진 칸은 기본값으로 채웁니다. 파일이 틀리면 기본값을 쓰고 화면 위에 까닭을 띄웁니다.
 
@@ -362,7 +364,7 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 - **Worker 가 질문하고 멈춰 있어요.** 머리 줄 **확인 필요** 필터로 찾습니다. 앱이 띄운(zellij 칸) 세션은 카드를 누르면 그 창이 앞으로 오고, 그 밖의 세션은 띄운 터미널로 직접 갑니다. 거기서 답합니다.
 - **Worker 를 중간에 끝내고 싶어요.** 그 세션에 끝내라고 말하면 그 시점까지 기록하고 멈춥니다. 앱의 세션 종료는 프로세스를 끝내므로 종료보고가 남지 않습니다.
 - **두 Worker 가 같은 파일을 고쳐야 해요.** 분배가 피하지 못하면 두 harness 의 「같이 도는 Agent」에 겹친 곳과 먼저 고칠 쪽을 적습니다.
-- **여럿이 한 저장소를 써요.** 사람마다 TODO 구역 `## {이름}` 과 harness 폴더 `docs/harness/{이름}/` 를 나눕니다. 설치 때 "여럿이 쓴다" 고 말하면 Claude Code 가 그렇게 준비합니다([docs/설치.md](docs/설치.md) 4-5).
+- **여럿이 한 저장소를 써요.** 사람마다 TODO 구역 `## {이름}` 과 harness 폴더 `docs/harness/{이름}/` 를 나눕니다. 설치 때 "여럿이 쓴다" 고 말하면 Claude Code 가 그렇게 준비합니다([docs/install-ko.md](docs/install-ko.md) 4-5).
 - **스킬을 내 방식에 맞추고 싶어요.** 프로젝트마다 다른 값은 「AI 작업 설정」에서 바꿉니다. 흐름 자체를 바꾸려면 `~/.claude/skills/` 의 SKILL.md 를 고칩니다. 스킬 업데이트 때 고친 스킬은 덮어쓰기 전에 달라진 곳을 보여 주고 묻습니다.
 
 ---
@@ -370,8 +372,8 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 ## 업데이트 · 지우기
 
 - **앱 업데이트**: [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 새 DMG 를 받아 Applications 의 AgentKing 을 바꿉니다. 설정 파일은 그대로 남습니다.
-- **스킬 업데이트**: Claude Code 에 "~/agent_king 을 git pull 하고 docs/설치.md 「업데이트」대로 해줘".
-- **지우기**: Claude Code 에 "~/agent_king/docs/설치.md 「지우기」대로 해줘". 프로젝트의 TODO · harness 기록은 지울지 묻습니다.
+- **스킬 업데이트**: Claude Code 에 "~/agent_king 을 git pull 하고 docs/install-ko.md 「업데이트」대로 해줘".
+- **지우기**: Claude Code 에 "~/agent_king/docs/install-ko.md 「지우기」대로 해줘". 프로젝트의 TODO · harness 기록은 지울지 묻습니다.
 
 ---
 

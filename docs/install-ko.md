@@ -1,10 +1,12 @@
 # AgentKing 설치 지시서 — 스킬 · 프로젝트 준비
 
+[English](install.md) · **한국어**
+
 > 이 문서는 **Claude Code 가 읽고 그대로 따라 하는 지시서**입니다.
 > 사람은 흐름을 쓸 프로젝트 폴더에서 Claude Code 를 켜고 이렇게 말하면 됩니다.
-> "https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/설치.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘"
+> "https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/install-ko.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘"
 >
-> AgentKing 앱은 사람이 DMG 로 따로 설치합니다(README 「설치 › 1. 앱 설치」). 이 문서는 앱을 빌드하지 않습니다.
+> AgentKing 앱은 사람이 DMG 로 따로 설치합니다(README-ko.md 「설치 › 1. 앱 설치」). 이 문서는 앱을 빌드하지 않습니다.
 
 설치하는 Claude Code 에게:
 
@@ -23,7 +25,7 @@
 |---|---|---|
 | macOS | `uname -s` 가 `Darwin` 인지 | 필수. AgentKing 은 macOS 전용이라 Windows · Linux 에서는 지원하지 않는다고 알리고 멈춘다 |
 | claude | `command -v claude` | 필수. Claude Code 설치를 안내하고 멈춘다 |
-| AgentKing 앱 | `/Applications/AgentKing.app` 이 있는지 | 스킬은 앱 없이도 돈다. 마무리 보고에서 README 「1. 앱 설치」를 안내한다 |
+| AgentKing 앱 | `/Applications/AgentKing.app` 이 있는지 | 스킬은 앱 없이도 돈다. 마무리 보고에서 README-ko.md 「1. 앱 설치」를 안내한다 |
 | zellij | `command -v zellij` | `brew install zellij` 를 제안한다(앱의 띄우기 버튼에 필요) |
 | Ghostty | `/Applications/Ghostty.app` 이 있는지 | `brew install --cask ghostty` 를 제안한다(앱의 띄우기 버튼에 필요) |
 | codex | `command -v codex` | 선택. 없으면 Codex 관련 단계를 건너뛴다 |
@@ -70,7 +72,7 @@ done
 ```
 
 - 경로는 `command -v` 로 찾는다. 별칭(alias)이나 함수로 나오면 실제 실행 파일 경로를 찾아 쓴다.
-- 빠진 칸(models · codexFlags · staggerSeconds)은 앱이 기본값으로 채운다.
+- 빠진 칸(models · codexFlags · staggerSeconds · language)은 앱이 기본값으로 채운다.
 - 파일이 이미 있으면 `programs` 만 맞추고 나머지는 그대로 둔다.
 
 ## 4. 프로젝트 준비 (프로젝트마다)
@@ -183,16 +185,16 @@ Worker 가 종료보고를 채우고도 harness 이름에 `(종료)` 를 안 붙
 
 - 준비물 표, 설치한 것, 준비한 프로젝트, 건너뛴 것과 까닭.
 - 다음 할 일:
-  1. AgentKing 앱이 없으면 README 「1. 앱 설치」대로 DMG 를 받아 설치한다.
+  1. AgentKing 앱이 없으면 README-ko.md 「1. 앱 설치」대로 DMG 를 받아 설치한다.
   2. 첫 커밋이 없는 프로젝트는 커밋한다.
-  3. 앱을 켜고, `docs/TODO.md` 에 할 일을 적고, 앱에서 **분배** 를 누른다. 자세한 흐름은 README 「사용법」.
+  3. 앱을 켜고, `docs/TODO.md` 에 할 일을 적고, 앱에서 **분배** 를 누른다. 자세한 흐름은 README-ko.md 「사용법」.
 
 ## 업데이트
 
 1. `git -C {저장소} pull`
 2. 2단계의 스킬 · 에이전트를 설치된 것과 견준다(`diff -r {저장소}/skills/{이름} ~/.claude/skills/{이름}`, 에이전트는 `diff`).
    - 같으면 건너뛴다.
-   - 다르면 달라진 파일과 내용을 보여 주고 덮어쓸지 묻는다. 사용자가 스킬을 고쳐 썼을 수 있다(README 「자주 묻는 것」) — 덮어쓰면 고친 것이 사라진다고 함께 알린다.
+   - 다르면 달라진 파일과 내용을 보여 주고 덮어쓸지 묻는다. 사용자가 스킬을 고쳐 썼을 수 있다(README-ko.md 「자주 묻는 것」) — 덮어쓰면 고친 것이 사라진다고 함께 알린다.
    - Codex 링크는 `~/.claude/skills` 를 가리키므로 다시 만들지 않는다.
 3. 프로젝트의 「AI 작업 설정」 · Stop 훅이 저장소 쪽 양식과 달라졌으면 달라진 곳을 보여 주고 맞출지 묻는다.
 4. 앱은 사람이 Releases 에서 새 DMG 를 받아 바꾼다고 알린다.
