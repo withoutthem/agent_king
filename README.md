@@ -1,327 +1,329 @@
 <div align="center">
 
-<img src="build/icon.png" width="120" alt="AgentKing 아이콘">
+<img src="build/icon.png" width="120" alt="AgentKing icon">
 
 # AgentKing
 
-**TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
+**Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole batch.**
 
-[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.0.0/AgentKing-1.0.0-arm64.dmg)
+[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.0.0/AgentKing-1.0.0-arm64.dmg)
 
-[![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
-[![macOS Apple Silicon 전용](https://img.shields.io/badge/macOS-Apple%20Silicon%20%EC%A0%84%EC%9A%A9-555?logo=apple&logoColor=white)](#설치)
-[![라이선스 — 개인 사용 무료](https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-%EA%B0%9C%EC%9D%B8%20%EC%82%AC%EC%9A%A9%20%EB%AC%B4%EB%A3%8C-8957e5)](#라이선스)
+[![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
+[![macOS Apple Silicon only](https://img.shields.io/badge/macOS-Apple%20Silicon%20only-555?logo=apple&logoColor=white)](#install)
+[![License — free for personal use](https://img.shields.io/badge/license-free%20for%20personal%20use-8957e5)](#license)
+
+**English** · [한국어](README-ko.md)
 
 </div>
 
-## 이 문서를 Claude Code 에게 주고 설치를 요청하세요.
+## Give this document to Claude Code and ask it to install.
 
-프로젝트 폴더에서 Claude Code 를 켜고(`claude`) 아래 문장을 그대로 보내면 됩니다. 스킬 4개 설치와 프로젝트 준비(TODO.md · harness 폴더)까지 해 줍니다.
+Start Claude Code in your project folder (`claude`) and send the sentence below as is. It installs the 4 skills and prepares the project (TODO.md · harness folder).
 
 ```text
-https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/설치.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘
+Clone https://github.com/withoutthem/agent_king into ~/agent_king, then install the skills and prepare this project by following docs/설치.md inside it
 ```
 
-앱은 위 **다운로드하기** 버튼으로 받습니다. 처음 열 때 경고가 뜨면 [앱 설치](#1-앱-설치--dmg) 를 보세요. 자세한 과정은 [설치](#설치) 절에 있고, 다른 버전은 [Releases](https://github.com/withoutthem/agent_king/releases) 에 있습니다.
+Get the app with the **Download** button above. If a warning appears the first time you open it, see [Install the app](#1-install-the-app--dmg). The full steps are in [Install](#install), and other versions are in [Releases](https://github.com/withoutthem/agent_king/releases).
 
-## 데모
+## Demo
 
 <div align="center">
 
-<img src="docs/images/demo.gif" width="900" alt="AgentKing 데모 — 설치 · TODO 적기 · 분배 · Worker 동시 구현 · /check · /audit 검수보고서까지">
+<img src="docs/images/demo.gif" width="900" alt="AgentKing demo — install · write TODO · distribute · Workers implementing in parallel · /check · /audit report">
 
-<sub>75초 · 예시 프로젝트로 찍은 화면입니다 · <a href="docs/images/demo.mp4">고화질 MP4</a></sub>
+<sub>75 seconds · recorded on a sample project · <a href="docs/images/demo.mp4">high-quality MP4</a></sub>
 
 </div>
 
-TODO 만 적으면 Claude Code · Codex Worker 여럿이 일을 나눠 개발하고, 스스로 검사하고, 마지막에 차수 전체를 검수하는 개발 흐름입니다.
-이 저장소에는 그 흐름을 이루는 **스킬 4개**와, 흐름 전체를 한 화면에서 띄우고 감시하는 **macOS 앱 AgentKing** 이 들어 있습니다.
+A development flow where you only write a TODO: several Claude Code · Codex Workers split the work, check their own results, and at the end the whole batch is audited.
+This repository contains the **4 skills** that make up the flow, and **AgentKing**, a macOS app that launches and monitors the whole flow from one screen.
 
 > [!NOTE]
-> **macOS(Apple Silicon) 전용입니다.** 앱은 Ghostty · zellij · macOS 자동화로 세션을 띄우고 감시하므로 Windows · Linux 에서는 돌지 않습니다. 스킬과 설치 지시서도 macOS 에서만 확인했습니다.
+> **macOS (Apple Silicon) only.** The app launches and monitors sessions with Ghostty · zellij · macOS automation, so it does not run on Windows · Linux. The skills and install guide have also been verified on macOS only.
 
-## 흐름 한눈에
+## Flow at a glance
 
 ```mermaid
 flowchart LR
-  A["① 폴더 만들기<br/>처음 한 번"] --> B["② TODO 적기<br/>하고 싶은 일"]
-  B --> C["③ /distribute<br/>일 나누기"]
-  C --> D["④ /start<br/>Worker 들이 동시에 구현"]
-  D --> E["⑤ /check<br/>개별 검수"]
-  E --> F["⑥ /audit<br/>종합 검수"]
-  F --> G["커밋<br/>사람이 검토"]
+  A["① Create folders<br/>once"] --> B["② Write TODO<br/>what you want done"]
+  B --> C["③ /distribute<br/>split the work"]
+  C --> D["④ /start<br/>Workers implement in parallel"]
+  D --> E["⑤ /check<br/>per-session review"]
+  E --> F["⑥ /audit<br/>batch audit"]
+  F --> G["Commit<br/>human review"]
 ```
 
-| 단계 | 하는 일 | 누가 |
+| Step | What happens | Who |
 |---|---|---|
-| ① 폴더 만들기 | 프로젝트에 `docs/TODO.md` 와 `docs/harness/` 를 만든다. 설치 때 Claude Code 가 만들어 준다 | 처음 한 번 |
-| ② TODO 적기 | 하고 싶은 일을 `docs/TODO.md` 에 `- [ ]` 로 한 줄씩 적는다 | 사람 |
-| ③ `/distribute` | 할 일을 고칠 파일이 겹치지 않게 N 묶음으로 나누고, 묶음마다 작업 지시서(harness)를 쓴다 | 분배 세션 1개 |
-| ④ `/start` | Worker N개가 동시에 자기 harness 대로 구현하고, 검사가 통과할 때까지 고친다 | Worker 세션 N개 |
-| ⑤ `/check` | 끝난 Worker 세션에서 그 세션이 바꾼 것만 빠르게 검수하고 고친다(선택) | 그 Worker 세션 |
-| ⑥ `/audit` | Worker 가 모두 끝나면 새 세션이 차수 전체를 정밀 검수하고 보고서를 만든다 | 검수 세션 1개 |
-| 커밋 | 보고서와 diff 를 보고 사람이 커밋한다 | 사람 |
+| ① Create folders | Creates `docs/TODO.md` and `docs/harness/` in the project. Claude Code does this during install | Once |
+| ② Write TODO | Write what you want done in `docs/TODO.md`, one `- [ ]` line each | Human |
+| ③ `/distribute` | Splits the tasks into N groups whose files do not overlap, and writes a work order (harness) for each group | 1 distribute session |
+| ④ `/start` | N Workers implement their own harness in parallel, fixing until the checks pass | N Worker sessions |
+| ⑤ `/check` | In a finished Worker session, quickly reviews and fixes only what that session changed (optional) | That Worker session |
+| ⑥ `/audit` | When all Workers are done, a new session audits the whole batch in depth and writes a report | 1 audit session |
+| Commit | A human reads the report and diff, then commits | Human |
 
-- 단계마다 서로 다른 Claude Code(또는 Codex) 세션입니다. 세션끼리는 대화하지 않고, **harness 파일**(작업 지시서이자 기록장)만 읽고 이어 갑니다.
-- 사람이 하는 일은 셋입니다: TODO 를 쓴다 · Worker 가 시작할 때 묻는 것에 답한다 · 마지막에 검토하고 커밋한다.
-- AgentKing 앱을 쓰면 ③ · ④ · ⑥ 은 버튼 하나로 띄우고, 모든 세션을 한 화면에서 지켜봅니다. 단계마다 자세한 설명은 [사용법](#사용법)에 있습니다.
+- Each step is a separate Claude Code (or Codex) session. Sessions do not talk to each other; they pick up the work only by reading the **harness file** (work order and log in one).
+- The human does three things: write the TODO · answer what Workers ask when they start · review and commit at the end.
+- With the AgentKing app, ③ · ④ · ⑥ each start with one button, and you watch every session on one screen. Each step is explained in [Usage](#usage).
 
-## 실제 화면
+## Real screens
 
-![AgentKing 실제 화면(프로젝트 이름 · 경로는 가림) — Worker 9기가 한 차수를 동시에 구현하는 중. 왼쪽은 떠 있는 세션, 오른쪽은 harness 흐름](docs/images/app-live.png)
+![AgentKing in use (project names · paths hidden) — 9 Workers implementing one batch in parallel. Left: running sessions, right: harness flow](docs/images/app-live.png)
 
-앱에서 **Worker 실행** 을 한 번 누르면 Ghostty 창에 zellij 칸을 나눠 Worker 를 한꺼번에 띄웁니다. 칸마다 Claude Code Worker 하나가 자기 harness 대로 구현하고 검사합니다. 창 하나에 8칸까지 들어가고, 넘치면 새 창이 열립니다.
+Press **Run Workers** once in the app and it launches all Workers at once in zellij panes inside a Ghostty window. Each pane runs one Claude Code Worker that implements and checks its own harness. One window holds up to 8 panes; beyond that a new window opens.
 
-![앱이 띄운 Worker 창(코드는 모자이크) — 왼쪽 창에 8칸, 오른쪽 창에 9번째 Worker](docs/images/workers-live.png)
+![Worker windows launched by the app (code blurred) — 8 panes in the left window, the 9th Worker in the right window](docs/images/workers-live.png)
 
-**목차**
+**Contents**
 
-- [데모](#데모)
-- [흐름 한눈에](#흐름-한눈에)
-- [실제 화면](#실제-화면)
-- [설치](#설치)
-- [사용법](#사용법)
-  1. [폴더 구조](#1-폴더-구조)
-  2. [TODO 쓰기](#2-todo-쓰기)
-  3. [분배 — /distribute](#3-분배--distribute-n-의도)
-  4. [Worker 실행 — /start](#4-worker-실행--start-agent이름-차수-폴더)
-  5. [세션 검수 — /check](#5-세션-검수--check-초점-선택)
-  6. [차수 검수 — /audit](#6-차수-검수--audit-차수)
-  7. [검토 · 커밋](#7-검토--커밋)
-- [화면 안내](#화면-안내)
-- [설정 파일](#설정-파일)
-- [자주 묻는 것](#자주-묻는-것)
-- [업데이트 · 지우기](#업데이트--지우기)
-- [소스에서 빌드](#소스에서-빌드)
+- [Demo](#demo)
+- [Flow at a glance](#flow-at-a-glance)
+- [Real screens](#real-screens)
+- [Install](#install)
+- [Usage](#usage)
+  1. [Folder structure](#1-folder-structure)
+  2. [Writing the TODO](#2-writing-the-todo)
+  3. [Distribute — /distribute](#3-distribute--distribute-n-intent)
+  4. [Run Workers — /start](#4-run-workers--start-agentname-batch-folder)
+  5. [Session review — /check](#5-session-review--check-focus-optional)
+  6. [Batch audit — /audit](#6-batch-audit--audit-batch)
+  7. [Review · commit](#7-review--commit)
+- [Screen guide](#screen-guide)
+- [Config file](#config-file)
+- [FAQ](#faq)
+- [Update · uninstall](#update--uninstall)
+- [Build from source](#build-from-source)
 
 ---
 
-## 설치
+## Install
 
-### 준비물
+### Requirements
 
-| 이름 | 필요한 까닭 | 설치 |
+| Name | Why | Install |
 |---|---|---|
-| macOS (Apple Silicon) | 필수 — 앱은 macOS arm64 전용이다(Windows · Linux 미지원) | — |
-| [Claude Code](https://claude.com/claude-code) | 스킬을 돌린다(필수) | 공식 안내 |
-| [Codex CLI](https://github.com/openai/codex) | Worker 를 Codex 로도 돌릴 때(선택) | 공식 안내 |
-| [Ghostty](https://ghostty.org) | 앱이 세션을 Ghostty 새 창에 띄운다 | `brew install --cask ghostty` |
-| [zellij](https://zellij.dev) | 창 하나를 칸 여러 개로 나눠 Worker 를 띄운다 | `brew install zellij` |
+| macOS (Apple Silicon) | Required — the app is macOS arm64 only (no Windows · Linux) | — |
+| [Claude Code](https://claude.com/claude-code) | Runs the skills (required) | Official guide |
+| [Codex CLI](https://github.com/openai/codex) | To run Workers with Codex too (optional) | Official guide |
+| [Ghostty](https://ghostty.org) | The app opens sessions in new Ghostty windows | `brew install --cask ghostty` |
+| [zellij](https://zellij.dev) | Splits one window into several panes to run Workers | `brew install zellij` |
 
-앱 없이 스킬만 써도 흐름은 돕니다. 그때는 터미널을 직접 열어 `/distribute` · `/start` · `/check` · `/audit` 을 입력합니다.
+The flow works with the skills alone, without the app. In that case, open terminals yourself and type `/distribute` · `/start` · `/check` · `/audit`.
 
-### 1. 앱 설치 — DMG
+### 1. Install the app — DMG
 
-1. [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 `AgentKing-{버전}-arm64.dmg` 를 받습니다.
-2. DMG 를 열고 **AgentKing** 을 **Applications** 폴더로 끌어 놓습니다.
-3. 처음 열면 macOS 가 "열 수 없다" 는 경고를 띄웁니다. 유료 Apple 개발자 인증서 없이 무료로 서명한 앱이라서 그렇습니다.
-   1. 경고 창을 닫습니다(**완료** 또는 **확인**).
-   2. **시스템 설정 › 개인정보 보호 및 보안** 맨 아래의 **그래도 열기** 를 누릅니다.
-   3. 다시 뜨는 창에서 **열기** 를 누릅니다. 한 번만 하면 됩니다.
-4. 그래도 열리지 않으면 터미널에서 한 줄 돌린 뒤 다시 엽니다.
+1. Download `AgentKing-{version}-arm64.dmg` from [Releases](https://github.com/withoutthem/agent_king/releases/latest).
+2. Open the DMG and drag **AgentKing** into the **Applications** folder.
+3. The first time you open it, macOS shows a "cannot be opened" warning. This is because the app is signed for free, without a paid Apple Developer certificate.
+   1. Close the warning (**Done** or **OK**).
+   2. Press **Open Anyway** at the bottom of **System Settings › Privacy & Security**.
+   3. Press **Open** in the dialog that follows. You only need to do this once.
+4. If it still does not open, run this line in a terminal and open it again.
    ```zsh
    xattr -dr com.apple.quarantine /Applications/AgentKing.app
    ```
-5. 처음 쓸 때 macOS 가 묻는 권한을 허용합니다.
-   - **폴더 접근**(문서 · 데스크톱 등): 저장소의 harness 를 읽습니다.
-   - **다른 앱 제어**: zellij 칸에서 도는 세션(앱이 띄운 세션)의 카드를 누르면 그 터미널 창을 앞으로 가져옵니다.
+5. Allow the permissions macOS asks for on first use.
+   - **Folder access** (Documents · Desktop, etc.): to read the repository's harness files.
+   - **Control other apps**: clicking the card of a session running in a zellij pane (a session the app launched) brings that terminal window to the front.
 
-### 2. 스킬 설치 · 프로젝트 준비 — AI 에게 맡긴다
+### 2. Install skills · prepare the project — let the AI do it
 
-흐름을 쓸 **프로젝트 폴더에서** Claude Code 를 켜고(`claude`) 이렇게 말합니다.
+Start Claude Code **in the project folder** where you will use the flow (`claude`) and say:
 
-> https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/설치.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘
+> Clone https://github.com/withoutthem/agent_king into ~/agent_king, then install the skills and prepare this project by following docs/설치.md inside it
 
-Claude Code 가 [docs/설치.md](docs/설치.md) 를 읽고 다음을 합니다. 파일을 덮어쓰기 전에는 묻습니다.
+Claude Code reads [docs/설치.md](docs/설치.md) and does the following. It asks before overwriting any file.
 
-- 스킬 4개(`distribute` · `start` · `check` · `audit`)와 리뷰어 에이전트를 `~/.claude/` 에 설치합니다. Codex 가 있으면 Codex 에도 연결합니다.
-- 프로젝트에 `docs/TODO.md`, `docs/harness/`, 규칙 파일(CLAUDE.md)의 「AI 작업 설정」 절을 만듭니다.
-- AgentKing 설정 파일에 이 프로젝트를 등록합니다.
-- (물어본 뒤) Worker 가 `(종료)` 를 빠뜨리면 세션을 한 번 돌려보내는 Stop 훅을 넣습니다.
+- Installs the 4 skills (`distribute` · `start` · `check` · `audit`) and the reviewer agent into `~/.claude/`. If Codex is present, it links them to Codex as well.
+- Creates `docs/TODO.md`, `docs/harness/`, and the "AI 작업 설정" (AI work settings) section of the rules file (CLAUDE.md) in the project.
+- Registers this project in the AgentKing config file.
+- (After asking) Adds a Stop hook that sends a Worker back once if it forgets to mark itself `(종료)` (done).
 
-다른 프로젝트를 더할 때는 그 프로젝트 폴더에서 이렇게 말합니다.
+To add another project, say this in that project's folder:
 
-> ~/agent_king/docs/설치.md 의 「4. 프로젝트 준비」대로 이 프로젝트를 준비해줘
+> Prepare this project by following "4. 프로젝트 준비" (project setup) in ~/agent_king/docs/설치.md
 
-> **첫 커밋이 있어야 합니다.** Worker 와 `/audit` 은 `git diff HEAD` 로 변경을 봅니다. 커밋이 하나도 없는 저장소라면 먼저 커밋하세요.
+> **You need at least one commit.** Workers and `/audit` look at changes with `git diff HEAD`. If the repository has no commits yet, commit first.
 
 ---
 
-## 사용법
+## Usage
 
-### 1. 폴더 구조
+### 1. Folder structure
 
-설치 때 Claude Code 가 만듭니다.
+Claude Code creates this during install.
 
 ```
 MyApp/
-├── CLAUDE.md                        「AI 작업 설정」 — 스킬이 읽는 프로젝트 값
+├── CLAUDE.md                        "AI 작업 설정" — project values the skills read
 └── docs/
-    ├── TODO.md                      할 일 목록
+    ├── TODO.md                      task list
     └── harness/
-        ├── 261208-1차(종료)/         검수까지 끝난 차수
+        ├── 261208-1차(종료)/         batch that has been audited
         │   ├── LoginAgent(종료).md
         │   ├── OrderAgent(종료).md
         │   └── 검수보고서.html
-        └── 261209-1차/               진행 중인 차수
-            ├── PreviewAgent(종료).md  끝난 Worker
-            └── SearchAgent.md         일하는 Worker
+        └── 261209-1차/               batch in progress
+            ├── PreviewAgent(종료).md  finished Worker
+            └── SearchAgent.md         working Worker
 ```
 
-| 이름 | 규칙 |
+| Name | Rule |
 |---|---|
-| 차수 폴더 | `{YYMMDD}-{N}차` — `/distribute` 가 만든다. 같은 날 다시 나누면 2차, 3차가 된다 |
-| harness | `{영문 파스칼}Agent.md` — Worker 하나에 파일 하나 |
-| `(종료)` | Worker 가 끝나면 harness 이름에, `/audit` 이 끝나면 차수 폴더 이름에 붙는다. 앱과 스킬은 이 딱지로 끝을 판단한다 |
+| Batch folder | `{YYMMDD}-{N}차` — created by `/distribute`. Distributing again on the same day makes batch 2, 3, … |
+| harness | `{PascalCase}Agent.md` — one file per Worker |
+| `(종료)` | The "done" tag. Added to the harness name when a Worker finishes, and to the batch folder name when `/audit` finishes. The app and skills use this tag to tell what is finished |
 
-「AI 작업 설정」에는 사용자 이름 · TODO 위치 · 닫는 법 · 편집 도구 · 공유 파일 · 검사 명령 · harness 위치가 들어 있습니다. 스킬은 이 값을 따르므로, 프로젝트마다 다른 것은 여기서 바꿉니다.
+"AI 작업 설정" holds the user name · TODO location · how to close a line · editing tool · shared files · check commands · harness location. The skills follow these values, so change per-project differences here.
 
-### 2. TODO 쓰기
+### 2. Writing the TODO
 
 ```markdown
 ## alex
 
-- [ ] 로그인 화면에 "비밀번호 찾기" 링크 추가 — `src/pages/Login.tsx`
-- [ ] 주문 목록 API 를 20개씩 페이지로 나눈다
-  - 호출하는 `src/api/orders.ts` 도 같이 바꾼다
-- [ ] 검색창 아래에 최근 검색어 5개 보이기 — 어디에 저장할지는 아직 안 정함
-- [x] 끝난 줄은 이렇게 닫힌다(분배하지 않는다)
+- [ ] Add a "Forgot password" link to the login screen — `src/pages/Login.tsx`
+- [ ] Paginate the order list API, 20 per page
+  - Update the caller `src/api/orders.ts` as well
+- [ ] Show the 5 most recent searches under the search box — where to store them is not decided yet
+- [x] Finished lines are closed like this (not distributed)
 
 ### 공통 완료 기준
-- `npm run typecheck` · `npm test` 통과
+- `npm run typecheck` · `npm test` pass
 ```
 
-- `- [ ]` 로 시작하는 줄 하나가 할 일 하나입니다. 들여쓴 줄은 위 줄에 딸립니다.
-- 아는 만큼 **고칠 파일 · 화면**을 적습니다. 분배가 이것을 보고 같은 파일을 고치는 줄을 한 Worker 에 묶습니다.
-- 정하지 않은 것(문구 · 화면 구성 · 지울 범위)은 안 정했다고 적어도 됩니다. 분배가 「사용자 결정」 표로 올리고, Worker 가 시작할 때 묻습니다.
-- `### 공통 완료 기준` 은 선택입니다. 있으면 모든 Worker 의 완료 기준에 들어갑니다.
-- 내 구역(`## {사용자}`) 밖의 줄은 분배하지 않습니다.
+- Each line starting with `- [ ]` is one task. Indented lines belong to the line above.
+- Write the **files · screens to change** as far as you know them. Distribution uses this to group lines that touch the same file into one Worker.
+- You can say that something is not decided (wording · screen layout · what to delete). Distribution lists it in the "사용자 결정" (user decisions) table, and the Worker asks when it starts.
+- `### 공통 완료 기준` (common done criteria) is optional. If present, it is added to every Worker's done criteria.
+- Lines outside your own section (`## {user}`) are not distributed.
 
-### 3. 분배 — `/distribute N [의도]`
+### 3. Distribute — `/distribute N [intent]`
 
-| AgentKing | 앱 없이 |
+| AgentKing | Without the app |
 |---|---|
-| 오른쪽 harness 흐름에서 프로젝트 줄의 **분배** → Worker 수 · 분배 의도(선택) · 모델 → **띄우기**. Ghostty 새 창에서 분배 세션이 돈다 | 저장소 폴더에서 `claude` → `/distribute 3 frontend 위주` |
+| In the harness flow on the right, press **Distribute** on the project row → number of Workers · intent (optional) · model → **Launch**. The distribute session runs in a new Ghostty window | In the repository folder, `claude` → `/distribute 3 focus on frontend` |
 
-<img src="docs/images/distribute.png" alt="분배 창 — Worker 수, 분배 의도, 모델" width="480">
+<img src="docs/images/distribute.png" alt="Distribute dialog — number of Workers, intent, model" width="480">
 
-분배 세션이 하는 일:
+What the distribute session does:
 
-1. 내 구역의 열린 줄(`- [ ]`)에 T1, T2 … 번호를 붙입니다.
-2. 고칠 파일이 서로 겹치지 않게 **정확히 N 갈래**로 나눕니다. 아직 안 끝난 다른 harness 와도 겹치지 않게 합니다.
-3. 갈래마다 harness 를 씁니다 — `docs/harness/{오늘}-{차수}차/{이름}Agent.md`.
-4. 배정표(누락 0 · 중복 0)와 Worker 가 물을 질문 수를 보고합니다.
+1. Numbers the open lines (`- [ ]`) in your section T1, T2, ….
+2. Splits them into **exactly N groups** whose files do not overlap. It also avoids overlap with other harnesses that are not finished yet.
+3. Writes a harness for each group — `docs/harness/{today}-{batch}차/{Name}Agent.md`.
+4. Reports the assignment table (0 missing · 0 duplicated) and how many questions Workers will ask.
 
-- 코드와 TODO 는 고치지 않습니다.
-- Worker 수 자리에 숫자 대신 `추천하는 Agent수` 처럼 적으면 분배 세션이 수를 정하고, 정한 수와 까닭을 보고합니다.
-- 대상 줄이 N 보다 적으면 줄을 쪼갤지, Worker 수를 줄일지 묻습니다.
-- Worker 수에 한도는 없습니다. 동시에 도는 세션 수만큼 사용량이 듭니다.
+- It does not change code or the TODO.
+- If you write something like `recommended number of Agents` instead of a number, the distribute session decides the count and reports the number and why.
+- If there are fewer lines than N, it asks whether to split lines or reduce the Worker count.
+- There is no limit on the number of Workers. Usage grows with the number of sessions running at once.
 
-harness 한 장에 들어 있는 것:
+What one harness contains:
 
-| 절 | 내용 |
+| Section | Contents |
 |---|---|
-| 범위 | 맡은 TODO 줄 원문 · 하지 않는 것 |
-| 소유 파일 | 이 Worker 만 고치는 파일 |
-| 같이 도는 Agent | 다른 Worker 의 범위 · 겹칠 수 있는 곳 |
-| 지금 상태 | 분배 때 확인한 코드 사실(`파일:줄 — 사실`) |
-| 구현 지침 | 기본 진행 순서 |
-| 사용자 결정 | 시작할 때 물을 것과 추천안 |
-| 완료 기준 | 통과해야 할 검사 명령 · 직접 볼 확인 항목 |
-| 필독 순서 | 먼저 읽을 파일 구간 |
-| 작업 요약보고 · 사고처리 · 종료보고 | Worker 가 채우는 기록 칸 |
+| Scope | The original TODO lines assigned · what not to do |
+| Owned files | Files only this Worker changes |
+| Agents running alongside | Other Workers' scope · places that may overlap |
+| Current state | Code facts checked at distribution time (`file:line — fact`) |
+| Implementation guide | Default order of work |
+| User decisions | What to ask at the start, with recommendations |
+| Done criteria | Check commands that must pass · items to verify by hand |
+| Reading order | File sections to read first |
+| Work summary · incident log · final report | Log sections the Worker fills in |
 
-### 4. Worker 실행 — `/start {Agent이름} {차수 폴더}`
+### 4. Run Workers — `/start {AgentName} {batch folder}`
 
-| AgentKing | 앱 없이 |
+| AgentKing | Without the app |
 |---|---|
-| 차수 카드의 **Worker 실행 N** — 아직 안 끝났고 떠 있지 않은 Worker 를 모두 띄운다. **미실행** Worker 줄의 ▶ 는 그 Worker 하나만 띄운다 | Worker 마다 저장소 폴더에서 `claude` → `/start SearchAgent docs/harness/261209-1차` |
+| **Run Workers N** on the batch card — launches every Worker that is not finished and not running. ▶ on a **Not started** Worker row launches only that Worker | For each Worker, in the repository folder, `claude` → `/start SearchAgent docs/harness/261209-1차` |
 
-- 앱은 Ghostty 새 창 하나에 zellij 칸을 8개까지 열고, 칸마다 3초 간격으로 띄웁니다.
-- 모델에서 Codex 를 고르면 `$start` 로 띄웁니다.
+- The app opens up to 8 zellij panes in one new Ghostty window, starting one every 3 seconds.
+- If you choose Codex as the model, it launches with `$start`.
 
-Worker 가 하는 일:
+What a Worker does:
 
-1. 자기 harness · 「AI 작업 설정」 · 필독 구간 · 소유 파일만 읽습니다.
-2. 「사용자 결정」과 읽다가 생긴 질문을 **한 번에** 묻습니다. **사람이 답합니다**(앱에서는 "확인 필요" 로 뜹니다). 답을 받기 전에는 그 부분을 만들지 않습니다.
-3. 소유 파일만 고칩니다. 범위 밖에서 찾은 버그는 고치지 않고 TODO 에 한 줄 올립니다.
-4. 완료 기준의 검사를 **통과할 때까지** 고치고 다시 돌립니다.
-5. TODO 줄을 `- [x]` 로 닫고, 종료보고를 쓰고, harness 이름에 `(종료)` 를 붙입니다.
-6. 차수의 Worker 가 모두 끝났으면 "새 세션에서 `/audit {차수}`" 라고 알립니다.
+1. Reads only its own harness · "AI 작업 설정" · the reading-order sections · its owned files.
+2. Asks the "user decisions" and any questions that came up while reading, **all at once**. **A human answers** (the app shows it as "Needs attention"). It does not build that part until it gets an answer.
+3. Changes only its owned files. Bugs found outside its scope are not fixed; it adds one line to the TODO instead.
+4. Fixes and reruns the done-criteria checks **until they pass**.
+5. Closes its TODO lines with `- [x]`, writes the final report, and adds `(종료)` to the harness name.
+6. If all Workers in the batch are done, it says "run `/audit {batch}` in a new session".
 
-차수 카드에는 진행 막대(`1/5 종료`), Worker 마다 상태(일하는 중 · 쉬는 중 · 확인 필요 · 종료 · 미실행)와 「작업 요약보고」 마지막 줄이 보입니다.
+The batch card shows a progress bar (`1/5 done`), each Worker's status (Working · Idle · Needs attention · Done · Not started), and the last line of its "work summary".
 
-<img src="docs/images/harness.png" alt="harness 흐름 — 진행 중인 차수, 검수할 차례인 차수, 검수 끝난 차수" width="345">
+<img src="docs/images/harness.png" alt="Harness flow — a batch in progress, a batch ready for audit, an audited batch" width="345">
 
-### 5. 세션 검수 — `/check [초점]` (선택)
+### 5. Session review — `/check [focus]` (optional)
 
-중요한 Worker 는 끝난 뒤 **그 세션에서** `/check` 를 합니다.
+For important Workers, run `/check` **in that session** after it finishes.
 
-| AgentKing | 앱 없이 |
+| AgentKing | Without the app |
 |---|---|
-| Worker 세션 카드나 Worker 줄의 /check 아이콘 — 그 세션의 zellij 칸에 `/check`(Codex 는 `$check`)를 입력한다(일하는 중이면 줄 세워 뒀다가 처리). 아이콘은 Worker 에만 있다. Worker 가 아니거나 zellij 밖에서 띄운 세션은 그 창에서 직접 입력한다 | 그 세션에서 `/check` 또는 `/check 결제 금액 계산 위주` |
+| The /check icon on a Worker session card or Worker row — types `/check` (`$check` for Codex) into that session's zellij pane (queued if it is working). Only Workers have the icon. For non-Worker sessions or sessions launched outside zellij, type it in that window yourself | In that session, `/check` or `/check focus on payment amount calculation` |
 
-- 이 세션이 바꾼 파일만 봅니다. 확인된 결함은 바로 고치고 검사를 다시 돌립니다.
-- 10줄 이내로 보고하고, 맨 끝에 🎉 줄(미해결 결함 없음) 또는 💀 줄(미해결 결함 있음)을 찍습니다. 앱 카드의 /check 칸에도 `🎉 통과` · `💀 결함` 으로 뜹니다.
+- It looks only at files this session changed. Confirmed defects are fixed right away and the checks are rerun.
+- It reports in 10 lines or fewer and ends with a 🎉 line (no unresolved defects) or a 💀 line (unresolved defects). The /check field on the app card also shows `🎉 Pass` · `💀 Defects`.
 
-### 6. 차수 검수 — `/audit [차수]`
+### 6. Batch audit — `/audit [batch]`
 
-차수의 Worker 가 모두 `(종료)` 면 차수 카드의 **검수** 버튼이 강조되고, 머리 줄 **검수 대기** 숫자가 오릅니다.
+When every Worker in the batch is `(종료)`, the **Audit** button on the batch card is highlighted and the **Awaiting audit** count in the header goes up.
 
-| AgentKing | 앱 없이 |
+| AgentKing | Without the app |
 |---|---|
-| 차수 카드의 **검수** → 모델 → **띄우기**(새 세션) | 저장소 폴더에서 **새 세션** `claude` → `/audit 261209-1차` |
+| **Audit** on the batch card → model → **Launch** (new session) | In the repository folder, a **new session** `claude` → `/audit 261209-1차` |
 
-검수 세션이 하는 일:
+What the audit session does:
 
-1. harness 마다 범위 · 소유 파일 · 사용자 결정 · 종료보고를 읽고 실제 `git diff` 와 대조합니다.
-2. 작성 과정을 모르는 `harness-reviewer` 를 갈래마다 동시에 띄워 검토합니다(변경이 작으면 직접 봅니다).
-3. 지적은 코드를 열어 사실인지 확인합니다. 차수 전체 상태에서 검사를 다시 돌리고, TODO 가 제대로 닫혔는지 봅니다.
-4. 결함을 고칩니다. 사람이 정해야 할 것이 있으면 차수 폴더에 `검수보고서.html`(review)을 만들고 기다립니다. 보고서에서 고른 답을 복사해 그 세션에 붙여 넣으면 이어 갑니다.
-5. 다 끝나면 `검수보고서.html`(final)을 만들고 차수 폴더 이름에 `(종료)` 를 붙입니다.
+1. Reads each harness's scope · owned files · user decisions · final report and compares them with the actual `git diff`.
+2. Launches a `harness-reviewer`, which knows nothing about how the code was written, for each group in parallel (for small changes it reviews directly).
+3. Opens the code to confirm each finding is real. Reruns the checks on the whole batch, and checks that the TODO was closed properly.
+4. Fixes defects. If something needs a human decision, it writes `검수보고서.html` (review) in the batch folder and waits. Copy the answers you choose in the report and paste them into that session to continue.
+5. When everything is done, it writes `검수보고서.html` (final) and adds `(종료)` to the batch folder name.
 
-차수 카드의 보고서 아이콘으로 `검수보고서.html` 을 엽니다. 검수가 끝난 차수는 오늘 날짜 것만 카드가 남습니다. 지난 날짜에 나눈 차수는 검수가 끝나는 순간 카드가 사라지므로, 그 보고서는 차수 폴더(`… (종료)/검수보고서.html`)에서 직접 엽니다.
+Open `검수보고서.html` (the audit report) with the report icon on the batch card. Of audited batches, only today's keep their card. A batch distributed on an earlier day loses its card the moment its audit finishes, so open that report directly from the batch folder (`… (종료)/검수보고서.html`).
 
-### 7. 검토 · 커밋
+### 7. Review · commit
 
-보고서와 `git diff` 를 보고 사람이 커밋합니다. Worker · 검수 세션은 시키지 않으면 커밋 · push 하지 않습니다.
-여러 Worker 가 같은 작업 폴더를 동시에 고치므로, 검수가 끝난 뒤 한꺼번에 보고 커밋하는 것이 안전합니다.
-다음 일은 TODO 에 다시 적고 3단계부터 되풀이합니다.
+A human reads the report and `git diff`, then commits. Workers and audit sessions do not commit · push unless told to.
+Because several Workers change the same working folder at the same time, it is safest to review and commit everything together after the audit.
+For the next round, write new TODO lines and repeat from step 3.
 
 ---
 
-## 화면 안내
+## Screen guide
 
-![AgentKing 화면 구성(예시 데이터) — 왼쪽은 떠 있는 세션, 오른쪽은 harness 흐름](docs/images/overview.png)
+![AgentKing layout (sample data) — left: running sessions, right: harness flow](docs/images/overview.png)
 
-| 곳 | 보이는 것 · 하는 일 |
+| Area | What you see · what it does |
 |---|---|
-| 왼쪽 — 세션 카드 | 떠 있는 Claude Code · Codex 세션마다 캐릭터 카드 한 장. 띄운 폴더별로 묶는다. 캐릭터는 일하는 중이면 통통 튀고, 쉬는 중이면 눈을 감고 존다 |
-| 카드 내용 | 이름 · 상태 · 대화 제목 · 폴더 · 지금 하는 일(몇 초째) · 마지막 명령(몇 분 전) · 맡은 일 · /check 결과. zellij 칸에서 도는 세션은 카드를 누르면 그 터미널 창을 앞으로 가져온다 |
-| 머리 줄 | 전체 · 일하는 중 · 쉬는 중 · 확인 필요 필터, 검수 대기, **에러 재개**(네트워크 · 서버 오류로 멈춘 세션에 "계속 진행해" 를 입력), **모두 종료** · **쉬는 세션 종료**(확인 필요 · 에러로 멈춤은 남긴다), **터미널**(앱 아래 셸), 알림, 설정 |
-| 폴더 줄 | 그 폴더의 **이 폴더 모두 종료** · **쉬는 세션 종료**(확인 필요 · 에러로 멈춤은 남긴다) |
-| 오른쪽 — harness 흐름 | 설정한 저장소마다 최근 3일의 차수. 검수가 끝난 차수는 오늘 것만 보인다. `>` 로 접는다 |
-| 차수 카드 | **Worker 실행** · **검수**, 진행 막대, 차수 폴더 열기 · 검수보고서 열기, **떠 있는 Worker N기 종료** |
-| Worker 줄 | 이름을 누르면 harness 파일을 연다. 상태 · /check 보내기 · 세션 종료 · (미실행이면) ▶ 실행 |
+| Left — session cards | One character card per running Claude Code · Codex session, grouped by launch folder. The character bounces while working and dozes with closed eyes while idle |
+| Card contents | Name · status · conversation title · folder · current activity (for how many seconds) · last command (how many minutes ago) · assigned work · /check result. For sessions running in a zellij pane, clicking the card brings that terminal window to the front |
+| Header | Filters for All · Working · Idle · Needs attention, Awaiting audit, **Resume errors** (types "계속 진행해" (keep going) into sessions stopped by network · server errors), **Quit all** · **Quit idle sessions** (keeps Needs attention · Stopped by error), **Terminal** (a shell below the app), notifications, settings |
+| Folder row | **Quit all in this folder** · **Quit idle sessions** for that folder (keeps Needs attention · Stopped by error) |
+| Right — harness flow | Batches from the last 3 days for each configured repository. Of audited batches, only today's are shown. Collapse with `>` |
+| Batch card | **Run Workers** · **Audit**, progress bar, open batch folder · open audit report, **Quit N running Workers** |
+| Worker row | Click the name to open the harness file. Status · send /check · quit session · (if not started) ▶ run |
 
-카드 상태는 네 가지입니다.
+Cards have four states.
 
-| 상태 | 뜻 |
+| State | Meaning |
 |---|---|
-| 일하는 중 | 답을 만들거나 도구를 돌리는 중 |
-| 쉬는 중 | 입력을 기다린다 |
-| 확인 필요 | 질문을 띄웠거나, 아직 `(종료)` 하지 않은 Worker 가 쉬고 있다 — 사람이 볼 차례 |
-| 에러로 멈춤 | 네트워크 · 서버 오류로 멈췄다 — 머리 줄 **에러 재개** 로 이어 간다 |
+| Working | Generating a reply or running a tool |
+| Idle | Waiting for input |
+| Needs attention | Asked a question, or a Worker that has not marked `(종료)` yet is idle — a human should look |
+| Stopped by error | Stopped by a network · server error — continue with **Resume errors** in the header |
 
-Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 멈춤」을 알아보지 못해 쉬는 중으로 보입니다.
+Codex sessions have no conversation title (named `codex-{pid}`), and "Stopped by error" is not detected for them, so they show as Idle.
 
-알림을 켜 두면 Worker 종료 · 확인 필요 · /check 결과 · 검수 차례를 macOS 알림으로 알려 줍니다. 알림은 앱 창이 떠 있을 때만 옵니다 — 창을 닫으면 앱이 Dock 에 남아 있어도 알림이 멈춥니다. Dock 아이콘에는 사람이 볼 일(확인 필요 세션 + 검수할 차수)의 수가 뜹니다(창을 닫아도 뜬다).
+With notifications on, macOS notifications tell you about Worker completion · Needs attention · /check results · audits ready to run. Notifications only arrive while the app window is open — closing the window stops them even if the app stays in the Dock. The Dock icon shows the number of things for a human to look at (Needs attention sessions + batches to audit), even with the window closed.
 
 ---
 
-## 설정 파일
+## Config file
 
-`~/Library/Application Support/AgentKing/config.json` — 오른쪽 위 톱니로 열고, 고치면 2초 안에 반영됩니다. 설치 때 Claude Code 가 채워 둡니다.
+`~/Library/Application Support/AgentKing/config.json` — open it with the gear at the top right; changes apply within 2 seconds. Claude Code fills it in during install.
 
 ```json
 {
@@ -342,58 +344,58 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 }
 ```
 
-| 칸 | 뜻 |
+| Field | Meaning |
 |---|---|
-| `projects` | 감시할 저장소 — 이름 · 절대 경로 · 저장소 기준 harness 폴더 |
-| `models` | 실행 창에서 고르는 모델 — `cli` 는 `claude` 또는 `codex` |
-| `programs` | claude · codex · zellij 실행 파일 경로 |
-| `codexFlags` | codex 에 붙이는 인자 |
-| `staggerSeconds` | Worker 사이 기동 간격(초) |
+| `projects` | Repositories to monitor — name · absolute path · harness folder relative to the repository |
+| `models` | Models to choose from in the launch dialog — `cli` is `claude` or `codex` |
+| `programs` | Paths to the claude · codex · zellij executables |
+| `codexFlags` | Arguments passed to codex |
+| `staggerSeconds` | Delay between Worker launches (seconds) |
 
-빠진 칸은 기본값으로 채웁니다. 파일이 틀리면 기본값을 쓰고 화면 위에 까닭을 띄웁니다.
-
----
-
-## 자주 묻는 것
-
-- **앱 없이도 되나요?** 됩니다. 스킬만으로 같은 흐름입니다. 앱은 띄우기와 감시를 대신합니다.
-- **Worker 가 질문하고 멈춰 있어요.** 머리 줄 **확인 필요** 필터로 찾습니다. 앱이 띄운(zellij 칸) 세션은 카드를 누르면 그 창이 앞으로 오고, 그 밖의 세션은 띄운 터미널로 직접 갑니다. 거기서 답합니다.
-- **Worker 를 중간에 끝내고 싶어요.** 그 세션에 끝내라고 말하면 그 시점까지 기록하고 멈춥니다. 앱의 세션 종료는 프로세스를 끝내므로 종료보고가 남지 않습니다.
-- **두 Worker 가 같은 파일을 고쳐야 해요.** 분배가 피하지 못하면 두 harness 의 「같이 도는 Agent」에 겹친 곳과 먼저 고칠 쪽을 적습니다.
-- **여럿이 한 저장소를 써요.** 사람마다 TODO 구역 `## {이름}` 과 harness 폴더 `docs/harness/{이름}/` 를 나눕니다. 설치 때 "여럿이 쓴다" 고 말하면 Claude Code 가 그렇게 준비합니다([docs/설치.md](docs/설치.md) 4-5).
-- **스킬을 내 방식에 맞추고 싶어요.** 프로젝트마다 다른 값은 「AI 작업 설정」에서 바꿉니다. 흐름 자체를 바꾸려면 `~/.claude/skills/` 의 SKILL.md 를 고칩니다. 스킬 업데이트 때 고친 스킬은 덮어쓰기 전에 달라진 곳을 보여 주고 묻습니다.
+Missing fields are filled with defaults. If the file is invalid, the app uses defaults and shows the reason at the top of the screen.
 
 ---
 
-## 업데이트 · 지우기
+## FAQ
 
-- **앱 업데이트**: [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 새 DMG 를 받아 Applications 의 AgentKing 을 바꿉니다. 설정 파일은 그대로 남습니다.
-- **스킬 업데이트**: Claude Code 에 "~/agent_king 을 git pull 하고 docs/설치.md 「업데이트」대로 해줘".
-- **지우기**: Claude Code 에 "~/agent_king/docs/설치.md 「지우기」대로 해줘". 프로젝트의 TODO · harness 기록은 지울지 묻습니다.
+- **Does it work without the app?** Yes. The skills alone give the same flow. The app takes care of launching and monitoring.
+- **A Worker asked a question and is waiting.** Find it with the **Needs attention** filter in the header. For sessions the app launched (zellij panes), clicking the card brings that window to the front; for other sessions, go to the terminal you launched them from. Answer there.
+- **I want to stop a Worker midway.** Tell that session to stop; it logs its progress up to that point and stops. Quitting a session from the app ends the process, so no final report is left.
+- **Two Workers need to change the same file.** If distribution cannot avoid it, it writes the overlapping places and which side changes first in the "Agents running alongside" section of both harnesses.
+- **Several people use one repository.** Give each person their own TODO section `## {name}` and harness folder `docs/harness/{name}/`. If you say "several people will use it" during install, Claude Code sets it up that way ([docs/설치.md](docs/설치.md) 4-5).
+- **I want to adapt the skills to my way of working.** Change per-project values in "AI 작업 설정". To change the flow itself, edit the SKILL.md files in `~/.claude/skills/`. When updating skills, any skill you changed is diffed and you are asked before it is overwritten.
 
 ---
 
-## 소스에서 빌드
+## Update · uninstall
+
+- **Update the app**: download the new DMG from [Releases](https://github.com/withoutthem/agent_king/releases/latest) and replace AgentKing in Applications. The config file stays as is.
+- **Update the skills**: tell Claude Code "git pull ~/agent_king and follow 「업데이트」 (update) in docs/설치.md".
+- **Uninstall**: tell Claude Code "follow 「지우기」 (uninstall) in ~/agent_king/docs/설치.md". It asks whether to delete the project's TODO · harness records.
+
+---
+
+## Build from source
 
 ```zsh
 npm install
-npm run install:app   # 빌드 후 /Applications/AgentKing.app 으로 설치
-npm run dmg           # 배포용 dist/AgentKing-{버전}-arm64.dmg
+npm run install:app   # build, then install to /Applications/AgentKing.app
+npm run dmg           # distributable dist/AgentKing-{version}-arm64.dmg
 ```
 
-- npm 이 설치 스크립트를 막는 버전이면 Electron 본체를 받지 못합니다. `node_modules/electron/dist` 가 없으면 `node node_modules/electron/install.js` 를 돌립니다.
-- `npm run dev` 는 개발 실행, `npm run typecheck` 는 타입 검사입니다.
+- With npm versions that block install scripts, the Electron binary is not downloaded. If `node_modules/electron/dist` is missing, run `node node_modules/electron/install.js`.
+- `npm run dev` runs in development mode, `npm run typecheck` checks types.
 
-## 알아 둘 것
+## Good to know
 
-- **앱은 Claude Code · Codex 의 로컬 기록 파일을 읽어 세션을 감시합니다**(`~/.claude/sessions` · `~/.claude/projects` · `~/.codex/sessions`). 공식 API 가 아니라서 CLI 버전이 바뀌면 감시가 어긋날 수 있습니다. Claude Code 2.1.339 · Codex CLI 0.174 에서 확인했습니다.
-- 스킬과 문서는 한국어입니다. 차수 폴더 이름(`261209-1차`)과 `(종료)` 딱지도 한국어 그대로 씁니다.
+- **The app monitors sessions by reading Claude Code · Codex local log files** (`~/.claude/sessions` · `~/.claude/projects` · `~/.codex/sessions`). These are not official APIs, so monitoring may break when the CLI version changes. Verified on Claude Code 2.1.339 · Codex CLI 0.174.
+- The skills and docs are in Korean. Batch folder names (`261209-1차`) and the `(종료)` tag are also kept in Korean.
 
-## 라이선스
+## License
 
-- **개인 사용 — 무료**: 개인이 스스로 골라 쓰는 것은 무료입니다. 회사 업무에 쓰는 것도 괜찮습니다.
-- **조직 도입 — 허락 필요**: 회사 · 단체가 공식 도구로 정하거나, 직원에게 쓰도록 지시하거나, 여러 컴퓨터에 일괄 배포하는 것은 허락이 필요합니다.
-- **상업적 이용 — 허락 필요**: 돈을 받는 서비스 · 제품에 넣거나 파는 것도 허락이 필요합니다.
-- 기준은 **누가 쓰기로 정했는가**입니다. 같은 회사의 여러 사람이 각자 골라 쓰는 것은 개인 사용입니다. 허락이 필요하면 withoutthem@naver.com 으로 메일을 보내 주세요.
+- **Personal use — free**: Free when an individual chooses to use it on their own. Using it for work at your company is fine too.
+- **Organizational adoption — permission required**: A company · organization making it an official tool, instructing employees to use it, or deploying it to many computers at once requires permission.
+- **Commercial use — permission required**: Including it in or selling it as part of a paid service · product also requires permission.
+- The test is **who decided to use it**. Several people at the same company each choosing it on their own is personal use. If you need permission, email withoutthem@naver.com.
 
-전문은 [LICENSE](LICENSE) 에 있습니다.
+The full text is in [LICENSE](LICENSE).
