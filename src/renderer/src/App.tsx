@@ -15,6 +15,7 @@ import { LanguageMenu } from './components/LanguageMenu';
 import { LaunchDialog, type LaunchTarget } from './components/LaunchDialog';
 import { SessionBoard, type SessionFilter } from './components/SessionBoard';
 import { TerminalPanel } from './components/TerminalPanel';
+import { ZoomIndicator } from './components/ZoomIndicator';
 import { useNotifications } from './useNotifications';
 import { useSnapshot } from './useSnapshot';
 
@@ -278,6 +279,7 @@ export function App() {
           {result?.message}
         </Alert>
       </Snackbar>
+      <ZoomIndicator />
     </Box>
   );
 }

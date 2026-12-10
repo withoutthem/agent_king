@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import { contextBridge, ipcRenderer, webFrame, type IpcRendererEvent } from 'electron';
 import type { AgentKingBridge, Snapshot } from '../shared/types';
 
 /** main 이 보내는 이벤트를 듣는다. IPC 이벤트 객체는 화면으로 넘기지 않는다. 돌려준 함수를 부르면 그만 듣는다 */
@@ -19,6 +19,7 @@ const bridge: AgentKingBridge = {
   open: (path) => ipcRenderer.invoke('open', path),
   openConfig: () => ipcRenderer.invoke('config:open'),
   setLanguage: (setting) => ipcRenderer.invoke('language:set', setting),
+  zoomFactor: () => webFrame.getZoomFactor(),
   terminal: {
     open: (cols, rows) => ipcRenderer.invoke('terminal:open', cols, rows),
     write: (data) => ipcRenderer.send('terminal:write', data),

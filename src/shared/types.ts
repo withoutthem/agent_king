@@ -182,5 +182,7 @@ export interface AgentKingBridge {
   openConfig(): Promise<void>;
   /** 화면 언어를 설정 파일(language)에 저장하고 바로 바꾼다 */
   setLanguage(setting: LanguageSetting): Promise<LaunchResult>;
+  /** 지금 화면 확대 비율(1 = 100%). ⌘+ · ⌘- · ⌘0 으로 바뀐다 */
+  zoomFactor(): number;
   terminal: TerminalBridge;
 }
