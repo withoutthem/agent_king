@@ -23,14 +23,15 @@ Report what you found as a table.
 
 | Name | Check | If missing |
 |---|---|---|
-| macOS | `uname -s` is `Darwin` | Required. Tell the user AgentKing is macOS only and Windows · Linux are not supported, then stop |
+| OS | `uname -s` is `Darwin` (macOS), or starts with `MINGW` · `MSYS` · `CYGWIN` (Windows) | macOS is the main platform. **Windows is experimental and untested on a real machine** — tell the user so, then continue. Anything else (Linux, etc.) is not supported: tell the user and stop |
 | claude | `command -v claude` | Required. Point to the Claude Code install guide and stop |
-| AgentKing app | `/Applications/AgentKing.app` exists | The skills run without the app. In the final report, point to README "1. Install the app" |
-| zellij | `command -v zellij` | Suggest `brew install zellij` (needed for the app's launch buttons) |
-| Ghostty | `/Applications/Ghostty.app` exists | Suggest `brew install --cask ghostty` (needed for the app's launch buttons) |
+| AgentKing app | macOS: `/Applications/AgentKing.app` exists · Windows: `$LOCALAPPDATA/Programs/AgentKing/AgentKing.exe` exists | The skills run without the app. In the final report, point to README "1. Install the app" (Windows: "1-W") |
+| zellij | `command -v zellij` | macOS: suggest `brew install zellij`. Windows: version 0.44.0 or later from https://github.com/zellij-org/zellij/releases (needed for the app's launch buttons) |
+| Ghostty (macOS) | `/Applications/Ghostty.app` exists | Suggest `brew install --cask ghostty` (needed for the app's launch buttons) |
+| Windows Terminal (Windows) | `command -v wt.exe` | Built into Windows 11. On Windows 10, install it from the Microsoft Store (needed for the app's launch buttons) |
 | codex | `command -v codex` | Optional. If missing, skip the Codex steps |
 
-If zellij · Ghostty are missing and the user does not want to install them, tell them the app's launch buttons (Distribute · Run Workers · Audit) will not work, but the monitoring screen and the skills will.
+If zellij · Ghostty (Windows: Windows Terminal) are missing and the user does not want to install them, tell them the app's launch buttons (Distribute · Run Workers · Audit) will not work, but the monitoring screen and the skills will.
 
 ## 2. Install skills · agent (global, once)
 
@@ -56,9 +57,11 @@ for s in distribute start check audit; do
 done
 ```
 
+On Windows, `ln -s` may copy instead of linking. Copy the 4 folders into `~/.agents/skills/` instead, and tell the user to copy them again after each update.
+
 ## 3. AgentKing config file (once)
 
-The config file is `~/Library/Application Support/AgentKing/config.json`. The app creates it with defaults on first launch, but write it beforehand so the executable paths match this Mac. Write it even if the app is not installed yet.
+The config file is `~/Library/Application Support/AgentKing/config.json` (Windows: `$APPDATA/AgentKing/config.json`). The app creates it with defaults on first launch, but write it beforehand so the executable paths match this computer. Write it even if the app is not installed yet.
 
 ```json
 {
@@ -72,6 +75,7 @@ The config file is `~/Library/Application Support/AgentKing/config.json`. The ap
 ```
 
 - Find paths with `command -v`. If it returns an alias or a function, find the real executable path.
+- On Windows, write Windows paths with escaped backslashes (e.g. `"C:\\Users\\me\\.local\\bin\\claude.exe"`). Without a value the app uses `%USERPROFILE%\.local\bin\claude.exe` · `%APPDATA%\npm\codex.cmd` · `%LOCALAPPDATA%\Zellij\zellij.exe`.
 - The app fills missing fields (models · codexFlags · staggerSeconds · language) with defaults.
 - If the file already exists, only update `programs` and leave the rest as is.
 
@@ -185,7 +189,7 @@ Give each person their own TODO section `## {name}` and harness folder `docs/har
 
 - The requirements table, what was installed, which projects were prepared, what was skipped and why.
 - Next steps:
-  1. If the AgentKing app is missing, download and install the DMG as in README "1. Install the app".
+  1. If the AgentKing app is missing, download and install the DMG as in README "1. Install the app" (Windows: the installer, README "1-W", experimental).
   2. Commit any project that has no first commit.
   3. Open the app, write tasks in `docs/TODO.md`, and press **Distribute** in the app. The full flow is in README "Usage".
 
@@ -197,11 +201,11 @@ Give each person their own TODO section `## {name}` and harness folder `docs/har
    - If different, show the changed files and contents and ask whether to overwrite. The user may have modified the skills (README "FAQ") — also tell them overwriting will lose those changes.
    - The Codex links point to `~/.claude/skills`, so do not recreate them.
 3. If the project's "AI work settings" (older title: "AI 작업 설정") · Stop hook differ from the repository's template, show the differences and ask whether to update them.
-4. Tell the user the app is updated by downloading the new DMG from Releases and replacing it.
+4. Tell the user the app is updated by downloading the new DMG from Releases and replacing it (Windows: run the new installer). On Windows, copy the updated skills into `~/.agents/skills/` again if they were copied instead of linked.
 
 ## Uninstall
 
 - Skills: `~/.claude/skills/{distribute,start,check,audit}`, `~/.claude/agents/harness-reviewer.md`, (Codex) the links in `~/.agents/skills/`
-- App: `/Applications/AgentKing.app`, `~/Library/Application Support/AgentKing/`
+- App: `/Applications/AgentKing.app`, `~/Library/Application Support/AgentKing/` (Windows: uninstall AgentKing in Settings › Apps, then `%APPDATA%\AgentKing\`)
 - The project's `docs/TODO.md` · `docs/harness/` · "AI work settings" section · Stop hook are that project's records, so ask the user whether to delete them.
 - Before deleting, show the list of what will be deleted and get confirmation.

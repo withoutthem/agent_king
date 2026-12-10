@@ -23,14 +23,15 @@
 
 | 이름 | 확인 | 없을 때 |
 |---|---|---|
-| macOS | `uname -s` 가 `Darwin` 인지 | 필수. AgentKing 은 macOS 전용이라 Windows · Linux 에서는 지원하지 않는다고 알리고 멈춘다 |
+| OS | `uname -s` 가 `Darwin`(macOS)인지, 또는 `MINGW` · `MSYS` · `CYGWIN` 으로 시작하는지(Windows) | macOS 가 주 플랫폼이다. **Windows 는 실험적이고 실제 기기에서 확인하지 않았다** — 사용자에게 그렇게 알리고 계속한다. 그 밖(Linux 등)은 지원하지 않는다고 알리고 멈춘다 |
 | claude | `command -v claude` | 필수. Claude Code 설치를 안내하고 멈춘다 |
-| AgentKing 앱 | `/Applications/AgentKing.app` 이 있는지 | 스킬은 앱 없이도 돈다. 마무리 보고에서 README-ko.md 「1. 앱 설치」를 안내한다 |
-| zellij | `command -v zellij` | `brew install zellij` 를 제안한다(앱의 띄우기 버튼에 필요) |
-| Ghostty | `/Applications/Ghostty.app` 이 있는지 | `brew install --cask ghostty` 를 제안한다(앱의 띄우기 버튼에 필요) |
+| AgentKing 앱 | macOS: `/Applications/AgentKing.app` 이 있는지 · Windows: `$LOCALAPPDATA/Programs/AgentKing/AgentKing.exe` 가 있는지 | 스킬은 앱 없이도 돈다. 마무리 보고에서 README-ko.md 「1. 앱 설치」(Windows 는 「1-W」)를 안내한다 |
+| zellij | `command -v zellij` | macOS: `brew install zellij` 를 제안한다. Windows: https://github.com/zellij-org/zellij/releases 에서 0.44.0 이상(앱의 띄우기 버튼에 필요) |
+| Ghostty (macOS) | `/Applications/Ghostty.app` 이 있는지 | `brew install --cask ghostty` 를 제안한다(앱의 띄우기 버튼에 필요) |
+| Windows Terminal (Windows) | `command -v wt.exe` | Windows 11 은 기본 설치. Windows 10 은 Microsoft Store 에서 설치한다(앱의 띄우기 버튼에 필요) |
 | codex | `command -v codex` | 선택. 없으면 Codex 관련 단계를 건너뛴다 |
 
-zellij · Ghostty 가 없고 사용자가 설치를 원하지 않으면, 앱의 띄우기 버튼(분배 · Worker 실행 · 검수)은 쓸 수 없고 감시 화면과 스킬은 쓸 수 있다고 알린다.
+zellij · Ghostty(Windows 는 Windows Terminal) 가 없고 사용자가 설치를 원하지 않으면, 앱의 띄우기 버튼(분배 · Worker 실행 · 검수)은 쓸 수 없고 감시 화면과 스킬은 쓸 수 있다고 알린다.
 
 ## 2. 스킬 · 에이전트 설치 (전역, 한 번)
 
@@ -58,9 +59,11 @@ for s in distribute start check audit; do
 done
 ```
 
+Windows 에서는 `ln -s` 가 링크 대신 복사를 할 수 있다. 그때는 폴더 4개를 `~/.agents/skills/` 에 복사하고, 업데이트할 때마다 다시 복사해야 한다고 사용자에게 알린다.
+
 ## 3. AgentKing 설정 파일 (한 번)
 
-설정 파일은 `~/Library/Application Support/AgentKing/config.json` 이다. 앱이 처음 켜질 때 기본값으로 만들지만, 실행 파일 경로를 이 맥에 맞추려고 미리 쓴다. 앱을 아직 설치하지 않았어도 써 둔다.
+설정 파일은 `~/Library/Application Support/AgentKing/config.json`(Windows: `$APPDATA/AgentKing/config.json`) 이다. 앱이 처음 켜질 때 기본값으로 만들지만, 실행 파일 경로를 이 컴퓨터에 맞추려고 미리 쓴다. 앱을 아직 설치하지 않았어도 써 둔다.
 
 ```json
 {
@@ -74,6 +77,7 @@ done
 ```
 
 - 경로는 `command -v` 로 찾는다. 별칭(alias)이나 함수로 나오면 실제 실행 파일 경로를 찾아 쓴다.
+- Windows 에서는 역슬래시를 두 번 쓴 Windows 경로로 적는다(예: `"C:\\Users\\me\\.local\\bin\\claude.exe"`). 값이 없으면 앱은 `%USERPROFILE%\.local\bin\claude.exe` · `%APPDATA%\npm\codex.cmd` · `%LOCALAPPDATA%\Zellij\zellij.exe` 를 쓴다.
 - 빠진 칸(models · codexFlags · staggerSeconds · language)은 앱이 기본값으로 채운다.
 - 파일이 이미 있으면 `programs` 만 맞추고 나머지는 그대로 둔다.
 
@@ -187,7 +191,7 @@ Worker 가 종료보고를 채우고도 harness 이름에 `(종료)` 를 안 붙
 
 - 준비물 표, 설치한 것, 준비한 프로젝트, 건너뛴 것과 까닭.
 - 다음 할 일:
-  1. AgentKing 앱이 없으면 README-ko.md 「1. 앱 설치」대로 DMG 를 받아 설치한다.
+  1. AgentKing 앱이 없으면 README-ko.md 「1. 앱 설치」대로 DMG 를 받아 설치한다(Windows 는 「1-W」의 설치 파일, 실험적).
   2. 첫 커밋이 없는 프로젝트는 커밋한다.
   3. 앱을 켜고, `docs/TODO.md` 에 할 일을 적고, 앱에서 **분배** 를 누른다. 자세한 흐름은 README-ko.md 「사용법」.
 
@@ -199,11 +203,11 @@ Worker 가 종료보고를 채우고도 harness 이름에 `(종료)` 를 안 붙
    - 다르면 달라진 파일과 내용을 보여 주고 덮어쓸지 묻는다. 사용자가 스킬을 고쳐 썼을 수 있다(README-ko.md 「자주 묻는 것」) — 덮어쓰면 고친 것이 사라진다고 함께 알린다.
    - Codex 링크는 `~/.claude/skills` 를 가리키므로 다시 만들지 않는다.
 3. 프로젝트의 「AI 작업 설정」 · Stop 훅이 저장소 쪽 양식과 달라졌으면 달라진 곳을 보여 주고 맞출지 묻는다.
-4. 앱은 사람이 Releases 에서 새 DMG 를 받아 바꾼다고 알린다.
+4. 앱은 사람이 Releases 에서 새 DMG 를 받아 바꾼다고 알린다(Windows 는 새 설치 파일을 실행). Windows 에서 스킬을 링크 대신 복사했다면 바뀐 스킬을 `~/.agents/skills/` 에 다시 복사한다.
 
 ## 지우기
 
 - 스킬: `~/.claude/skills/{distribute,start,check,audit}`, `~/.claude/agents/harness-reviewer.md`, (Codex) `~/.agents/skills/` 의 링크
-- 앱: `/Applications/AgentKing.app`, `~/Library/Application Support/AgentKing/`
+- 앱: `/Applications/AgentKing.app`, `~/Library/Application Support/AgentKing/`(Windows: 설정 › 앱에서 AgentKing 제거, 그다음 `%APPDATA%\AgentKing\`)
 - 프로젝트의 `docs/TODO.md` · `docs/harness/` · 「AI 작업 설정」 절 · Stop 훅은 그 프로젝트의 기록이라 지울지 사용자에게 묻는다.
 - 지우기 전에 지울 목록을 보여 주고 확인받는다.

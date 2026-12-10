@@ -1,7 +1,7 @@
 {
   "name": "agentking",
   "productName": "AgentKing",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Watch Claude Code · Codex sessions and run the harness flow (distribute · Workers · audit) from one screen",
   "main": "./out/main/index.js",

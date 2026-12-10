@@ -6,10 +6,11 @@
 
 **TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
 
-[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.0/AgentKing-1.2.0-arm64.dmg)
+[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.1/AgentKing-1.2.1-arm64.dmg)
+[![다운로드하기 — Windows x64 (실험적)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.1/AgentKing-1.2.1-win-x64.exe)
 
 [![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
-[![macOS Apple Silicon 전용](https://img.shields.io/badge/macOS-Apple%20Silicon%20%EC%A0%84%EC%9A%A9-555?logo=apple&logoColor=white)](#설치)
+[![macOS Apple Silicon · Windows x64 (실험적)](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-555)](#설치)
 [![라이선스 — 개인 사용 무료](https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-%EA%B0%9C%EC%9D%B8%20%EC%82%AC%EC%9A%A9%20%EB%AC%B4%EB%A3%8C-8957e5)](#라이선스)
 
 [English](README.md) · **한국어**
@@ -37,10 +38,13 @@ https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그
 </div>
 
 TODO 만 적으면 Claude Code · Codex Worker 여럿이 일을 나눠 개발하고, 스스로 검사하고, 마지막에 차수 전체를 검수하는 개발 흐름입니다.
-이 저장소에는 그 흐름을 이루는 **스킬 4개**와, 흐름 전체를 한 화면에서 띄우고 감시하는 **macOS 앱 AgentKing** 이 들어 있습니다.
+이 저장소에는 그 흐름을 이루는 **스킬 4개**와, 흐름 전체를 한 화면에서 띄우고 감시하는 **데스크톱 앱 AgentKing** 이 들어 있습니다.
 
 > [!NOTE]
-> **macOS(Apple Silicon) 전용입니다.** 앱은 Ghostty · zellij · macOS 자동화로 세션을 띄우고 감시하므로 Windows · Linux 에서는 돌지 않습니다. 스킬과 설치 지시서도 macOS 에서만 확인했습니다.
+> **macOS(Apple Silicon) 가 주 플랫폼입니다.** macOS 에서는 Ghostty · zellij · macOS 자동화로 세션을 띄우고 감시합니다. Linux 는 지원하지 않습니다.
+
+> [!WARNING]
+> **Windows 10/11 x64 지원은 실험적이며, 아직 실제 Windows 기기에서 확인하지 않았습니다.** Ghostty 대신 Windows Terminal · zellij 0.44.0 이상을 씁니다. 동작하지 않을 수 있습니다 — [이슈](https://github.com/withoutthem/agent_king/issues)를 남겨 주세요. [앱 설치 — Windows](#1-w-앱-설치--windows-실험적) 를 보세요.
 
 AgentKing 이 도움이 되셨다면 이 페이지 오른쪽 위의 ⭐ **Star** 를 눌러 주세요. 다른 개발자가 이 저장소를 찾는 데 도움이 됩니다. 감사합니다!
 
@@ -106,11 +110,12 @@ flowchart LR
 
 | 이름 | 필요한 까닭 | 설치 |
 |---|---|---|
-| macOS (Apple Silicon) | 필수 — 앱은 macOS arm64 전용이다(Windows · Linux 미지원) | — |
+| macOS (Apple Silicon) | 필수 — 또는 Windows 10/11 x64(실험적). Linux 미지원 | — |
 | [Claude Code](https://claude.com/claude-code) | 스킬을 돌린다(필수) | 공식 안내 |
 | [Codex CLI](https://github.com/openai/codex) | Worker 를 Codex 로도 돌릴 때(선택) | 공식 안내 |
-| [Ghostty](https://ghostty.org) | 앱이 세션을 Ghostty 새 창에 띄운다 | `brew install --cask ghostty` |
-| [zellij](https://zellij.dev) | 창 하나를 칸 여러 개로 나눠 Worker 를 띄운다 | `brew install zellij` |
+| [Ghostty](https://ghostty.org) | macOS — 앱이 세션을 Ghostty 새 창에 띄운다 | `brew install --cask ghostty` |
+| [Windows Terminal](https://aka.ms/terminal) | Windows — Ghostty 자리를 맡는다 | Windows 11 기본 설치 · Windows 10 은 Microsoft Store |
+| [zellij](https://zellij.dev) | 창 하나를 칸 여러 개로 나눠 Worker 를 띄운다 | macOS `brew install zellij` · Windows 는 [zellij releases](https://github.com/zellij-org/zellij/releases) 에서 0.44.0 이상 |
 
 앱 없이 스킬만 써도 흐름은 돕니다. 그때는 터미널을 직접 열어 `/distribute` · `/start` · `/check` · `/audit` 을 입력합니다.
 
@@ -129,6 +134,17 @@ flowchart LR
 5. 처음 쓸 때 macOS 가 묻는 권한을 허용합니다.
    - **폴더 접근**(문서 · 데스크톱 등): 저장소의 harness 를 읽습니다.
    - **다른 앱 제어**: zellij 칸에서 도는 세션(앱이 띄운 세션)의 카드를 누르면 그 터미널 창을 앞으로 가져옵니다.
+
+### 1-W. 앱 설치 — Windows (실험적)
+
+> [!WARNING]
+> 아직 실제 Windows 기기에서 확인하지 않았습니다. 설치 · 감시 · Worker 띄우기가 동작하지 않을 수 있습니다.
+
+1. [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 `AgentKing-{버전}-win-x64.exe` 를 받아 실행합니다.
+2. 설치 파일에 서명이 없어 SmartScreen 이 「Windows의 PC 보호」를 띄웁니다. **추가 정보 › 실행** 을 누릅니다. 처음 한 번만 하면 됩니다.
+3. [Windows Terminal](https://aka.ms/terminal)(Windows 11 기본 설치)과 [zellij](https://github.com/zellij-org/zellij/releases) **0.44.0 이상**을 설치하고, PowerShell 에서 `wt.exe` · `zellij` 가 실행되는지 확인합니다.
+4. 세션은 Windows Terminal 에 뜨고, zellij 칸은 PowerShell 로 돕니다.
+5. 설정 파일은 `%APPDATA%\AgentKing\config.json` 입니다. claude · codex · zellij 를 기본 위치가 아닌 곳에 설치했다면 거기서 `programs` 를 고칩니다.
 
 ### 2. 스킬 설치 · 프로젝트 준비 — AI 에게 맡긴다
 
@@ -325,7 +341,7 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 
 ## 설정 파일
 
-`~/Library/Application Support/AgentKing/config.json` — 오른쪽 위 톱니로 열고, 고치면 2초 안에 반영됩니다. 설치 때 Claude Code 가 채워 둡니다.
+`~/Library/Application Support/AgentKing/config.json`(Windows: `%APPDATA%\AgentKing\config.json`) — 오른쪽 위 톱니로 열고, 고치면 2초 안에 반영됩니다. 설치 때 Claude Code 가 채워 둡니다.
 
 ```json
 {
@@ -373,7 +389,7 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 
 ## 업데이트 · 지우기
 
-- **앱 업데이트**: [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 새 DMG 를 받아 Applications 의 AgentKing 을 바꿉니다. 설정 파일은 그대로 남습니다.
+- **앱 업데이트**: [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 새 DMG 를 받아 Applications 의 AgentKing 을 바꿉니다. Windows 는 새 설치 파일을 그대로 실행해 덮어씁니다. 설정 파일은 그대로 남습니다.
 - **스킬 업데이트**: Claude Code 에 "~/agent_king 을 git pull 하고 docs/install-ko.md 「업데이트」대로 해줘".
 - **지우기**: Claude Code 에 "~/agent_king/docs/install-ko.md 「지우기」대로 해줘". 프로젝트의 TODO · harness 기록은 지울지 묻습니다.
 
@@ -385,6 +401,7 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 npm install
 npm run install:app   # 빌드 후 /Applications/AgentKing.app 으로 설치
 npm run dmg           # 배포용 dist/AgentKing-{버전}-arm64.dmg
+npm run dist:win      # Windows 설치 파일 dist/AgentKing-{버전}-win-x64.exe (Mac 에서도 만들 수 있다)
 ```
 
 - npm 이 설치 스크립트를 막는 버전이면 Electron 본체를 받지 못합니다. `node_modules/electron/dist` 가 없으면 `node node_modules/electron/install.js` 를 돌립니다.

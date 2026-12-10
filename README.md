@@ -6,10 +6,11 @@
 
 **Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
-[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.0/AgentKing-1.2.0-arm64.dmg)
+[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.1/AgentKing-1.2.1-arm64.dmg)
+[![Download — Windows x64 (experimental)](https://img.shields.io/badge/Download-Windows%20x64%20(experimental)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.1/AgentKing-1.2.1-win-x64.exe)
 
 [![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
-[![macOS Apple Silicon only](https://img.shields.io/badge/macOS-Apple%20Silicon%20only-555?logo=apple&logoColor=white)](#install)
+[![macOS Apple Silicon · Windows x64 (experimental)](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64%20(experimental)-555)](#install)
 [![License — free for personal use](https://img.shields.io/badge/license-free%20for%20personal%20use-8957e5)](#license)
 
 **English** · [한국어](README-ko.md)
@@ -37,10 +38,13 @@ Get the app with the **Download** button above. If a warning appears the first t
 </div>
 
 A development flow where you only write a TODO: several Claude Code · Codex Workers split the work, check their own results, and at the end the whole round is audited.
-This repository contains the **4 skills** that make up the flow, and **AgentKing**, a macOS app that launches and monitors the whole flow from one screen.
+This repository contains the **4 skills** that make up the flow, and **AgentKing**, a desktop app that launches and monitors the whole flow from one screen.
 
 > [!NOTE]
-> **macOS (Apple Silicon) only.** The app launches and monitors sessions with Ghostty · zellij · macOS automation, so it does not run on Windows · Linux. The skills and install guide have also been verified on macOS only.
+> **macOS (Apple Silicon) is the main platform.** On macOS the app launches and monitors sessions with Ghostty · zellij · macOS automation. Linux is not supported.
+
+> [!WARNING]
+> **Windows 10/11 x64 support is experimental and has not been tested on a real Windows machine yet.** It uses Windows Terminal · zellij 0.44.0+ instead of Ghostty. Expect things to break — [issues](https://github.com/withoutthem/agent_king/issues) are welcome. See [Install the app — Windows](#1-w-install-the-app--windows-experimental).
 
 If AgentKing saves you time, a ⭐ **Star** at the top right of this page helps other developers find it. Thank you!
 
@@ -106,11 +110,12 @@ Press **Run Workers** once in the app and it launches all Workers at once in zel
 
 | Name | Why | Install |
 |---|---|---|
-| macOS (Apple Silicon) | Required — the app is macOS arm64 only (no Windows · Linux) | — |
+| macOS (Apple Silicon) | Required — or Windows 10/11 x64 (experimental). No Linux | — |
 | [Claude Code](https://claude.com/claude-code) | Runs the skills (required) | Official guide |
 | [Codex CLI](https://github.com/openai/codex) | To run Workers with Codex too (optional) | Official guide |
-| [Ghostty](https://ghostty.org) | The app opens sessions in new Ghostty windows | `brew install --cask ghostty` |
-| [zellij](https://zellij.dev) | Splits one window into several panes to run Workers | `brew install zellij` |
+| [Ghostty](https://ghostty.org) | macOS — the app opens sessions in new Ghostty windows | `brew install --cask ghostty` |
+| [Windows Terminal](https://aka.ms/terminal) | Windows — takes Ghostty's place | Built into Windows 11 · Microsoft Store on Windows 10 |
+| [zellij](https://zellij.dev) | Splits one window into several panes to run Workers | macOS `brew install zellij` · Windows 0.44.0 or later from [zellij releases](https://github.com/zellij-org/zellij/releases) |
 
 The flow works with the skills alone, without the app. In that case, open terminals yourself and type `/distribute` · `/start` · `/check` · `/audit`.
 
@@ -129,6 +134,17 @@ The flow works with the skills alone, without the app. In that case, open termin
 5. Allow the permissions macOS asks for on first use.
    - **Folder access** (Documents · Desktop, etc.): to read the repository's harness files.
    - **Control other apps**: clicking the card of a session running in a zellij pane (a session the app launched) brings that terminal window to the front.
+
+### 1-W. Install the app — Windows (experimental)
+
+> [!WARNING]
+> Not yet tested on a real Windows machine. Installing, monitoring and launching Workers may not work.
+
+1. Download `AgentKing-{version}-win-x64.exe` from [Releases](https://github.com/withoutthem/agent_king/releases/latest) and run it.
+2. The installer is not code-signed, so SmartScreen shows "Windows protected your PC". Press **More info › Run anyway**. You only need to do this once.
+3. Install [Windows Terminal](https://aka.ms/terminal) (built into Windows 11) and [zellij](https://github.com/zellij-org/zellij/releases) **0.44.0 or later**, and make sure `wt.exe` · `zellij` run from PowerShell.
+4. Sessions open in Windows Terminal, and zellij panes run PowerShell.
+5. The config file is `%APPDATA%\AgentKing\config.json`. If claude · codex · zellij are installed somewhere other than the defaults, fix `programs` there.
 
 ### 2. Install skills · prepare the project — let the AI do it
 
@@ -325,7 +341,7 @@ With notifications on, macOS notifications tell you about Worker completion · N
 
 ## Config file
 
-`~/Library/Application Support/AgentKing/config.json` — open it with the gear at the top right; changes apply within 2 seconds. Claude Code fills it in during install.
+`~/Library/Application Support/AgentKing/config.json` (Windows: `%APPDATA%\AgentKing\config.json`) — open it with the gear at the top right; changes apply within 2 seconds. Claude Code fills it in during install.
 
 ```json
 {
@@ -373,7 +389,7 @@ Missing fields are filled with defaults. If the file is invalid, the app uses de
 
 ## Update · uninstall
 
-- **Update the app**: download the new DMG from [Releases](https://github.com/withoutthem/agent_king/releases/latest) and replace AgentKing in Applications. The config file stays as is.
+- **Update the app**: download the new DMG from [Releases](https://github.com/withoutthem/agent_king/releases/latest) and replace AgentKing in Applications. On Windows, run the new installer over the old one. The config file stays as is.
 - **Update the skills**: tell Claude Code "git pull ~/agent_king and follow 'Update' in docs/install.md".
 - **Uninstall**: tell Claude Code "follow 'Uninstall' in ~/agent_king/docs/install.md". It asks whether to delete the project's TODO · harness records.
 
@@ -385,6 +401,7 @@ Missing fields are filled with defaults. If the file is invalid, the app uses de
 npm install
 npm run install:app   # build, then install to /Applications/AgentKing.app
 npm run dmg           # distributable dist/AgentKing-{version}-arm64.dmg
+npm run dist:win      # Windows installer dist/AgentKing-{version}-win-x64.exe (can be built on a Mac)
 ```
 
 - With npm versions that block install scripts, the Electron binary is not downloaded. If `node_modules/electron/dist` is missing, run `node node_modules/electron/install.js`.
