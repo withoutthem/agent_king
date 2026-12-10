@@ -72,7 +72,7 @@ flowchart LR
 
 ## 실제 화면
 
-![AgentKing 실제 화면(프로젝트 이름 · 경로는 가림) — Worker 9기가 한 차수를 동시에 구현하는 중. 왼쪽은 떠 있는 세션, 오른쪽은 harness 흐름](docs/images/app-live.png)
+![AgentKing 실제 화면(프로젝트 이름 · 경로는 가림) — Worker 9기가 한 차수를 동시에 구현하는 중. 왼쪽은 떠 있는 세션, 오른쪽은 harness 흐름](docs/images/app-live-ko.png)
 
 앱에서 **Worker 실행** 을 한 번 누르면 Ghostty 창에 zellij 칸을 나눠 Worker 를 한꺼번에 띄웁니다. 칸마다 Claude Code Worker 하나가 자기 harness 대로 구현하고 검사합니다. 창 하나에 8칸까지 들어가고, 넘치면 새 창이 열립니다.
 

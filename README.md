@@ -72,7 +72,7 @@ flowchart LR
 
 ## Real screens
 
-![AgentKing in use (project names · paths hidden) — 9 Workers implementing one round in parallel. Left: running sessions, right: harness flow](docs/images/app-live.png)
+![AgentKing in use (project names · paths · conversation text hidden) — 5 Workers implementing one round in parallel alongside other sessions. Left: running sessions, right: harness flow](docs/images/app-live.png)
 
 Press **Run Workers** once in the app and it launches all Workers at once in zellij panes inside a Ghostty window. Each pane runs one Claude Code Worker that implements and checks its own harness. One window holds up to 8 panes; beyond that a new window opens.
 
