@@ -1,10 +1,12 @@
+import { t } from 'i18next';
 import type { Snapshot } from '../shared/types';
 import { ClaudeWatcher } from './claudeSessions';
 import { CodexWatcher } from './codexSessions';
 import { loadConfig } from './config';
 import { readProject } from './harness';
 import { syncLanguage } from './i18n';
-import { listProcesses } from './processes';
+import { oneLine } from './json';
+import { listProcesses, type ProcessInfo } from './processes';
 
 /** 세션 · harness 상태를 한 번에 읽어 Snapshot 을 만든다 */
 export class Monitor {
@@ -24,8 +26,24 @@ export class Monitor {
     const { config, error } = loadConfig();
     // 글을 만들기 전에 언어부터 맞춘다
     const language = syncLanguage(config.language);
-    const processes = await listProcesses();
-    const sessions = [...this.claude.read(processes), ...(await this.codex.read(processes))];
+    // 한 곳이 실패해도 나머지 카드와 차수 카드는 보이게 하고, 까닭은 화면 머리에 띄운다
+    let monitorError: string | null = null;
+    const fail = (where: string, error: unknown): void => {
+      console.error('[monitor]', where, error);
+      monitorError ??= t('main.monitorFailed', { reason: oneLine(`${where} — ${(error as Error).message}`, 200) });
+    };
+    let processes = new Map<number, ProcessInfo>();
+    try {
+      processes = await listProcesses();
+    } catch (error) {
+      fail('process list', error);
+    }
+    const sessions = this.claude.read(processes);
+    try {
+      sessions.push(...(await this.codex.read(processes)));
+    } catch (error) {
+      fail('Codex', error);
+    }
     const projects = config.projects.map((project) => readProject(project, sessions));
 
     // 아직 (done) 하지 않은 Worker 가 쉬고 있으면 사람을 기다리는 것이다(질문 · 확인 요청 · 막힘)
@@ -35,6 +53,6 @@ export class Monitor {
     for (const session of sessions) {
       if (session.state === 'idle' && openWorkers.has(session.id)) session.waiting = true;
     }
-    return { at: Date.now(), language, languageSetting: config.language, sessions, projects, models: config.models, configError: error };
+    return { at: Date.now(), language, languageSetting: config.language, sessions, projects, models: config.models, configError: error, monitorError };
   }
 }

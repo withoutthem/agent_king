@@ -67,18 +67,23 @@ export async function listProcesses(): Promise<Map<number, ProcessInfo>> {
 /*
  * Windows 프로세스 목록 — PowerShell 한 번으로 Win32_Process 를 JSON 으로 받는다(docs/windows-설계.md §3-1).
  * t 는 ticks 를 글로 낸다 — JSON 숫자로 내면 2^53 을 넘어 끝자리가 깨진다.
- * OutputEncoding 을 UTF8 로 두지 않으면 PowerShell 5.1 이 콘솔 코드 페이지로 내 한글 경로가 깨진다.
+ * 출력은 UTF-8 바이트로 표준 출력에 바로 쓴다. [Console]::OutputEncoding 을 바꾸는 방식은 windowsHide(콘솔 없이 띄움)일 때
+ * "핸들이 잘못되었습니다" 오류를 낼 수 있고, 그냥 내보내면 PowerShell 5.1 이 콘솔 코드 페이지로 내 한글 경로가 깨진다.
  * CreationDate 가 빈 프로세스(System Idle Process 등)는 t 를 null 로 낸다 — 빈 값에 메서드를 부르면 오류로 끝 코드가 1 이 되어 목록 전체가 실패한다.
  * 끝나는 중 · 좀비 걸러내기(DYING)는 Windows 에 해당하는 것이 없어 하지 않는다.
  * 확인 필요 W6: 2초마다 PowerShell 을 띄우는 시간 · CPU 부담.
  */
 const WINDOWS_PS_SCRIPT =
-  '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
-  'Get-CimInstance Win32_Process | ForEach-Object { [pscustomobject]@{ ' +
+  '$json = Get-CimInstance Win32_Process | ForEach-Object { [pscustomobject]@{ ' +
   'p=$_.ProcessId; pp=$_.ParentProcessId; ' +
   't=$(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().Ticks.ToString() } else { $null }); ' +
   'a=$_.CommandLine } } | ' +
-  'ConvertTo-Json -Compress';
+  'ConvertTo-Json -Compress; ' +
+  '$bytes = [Text.Encoding]::UTF8.GetBytes([string]$json); ' +
+  '$out = [Console]::OpenStandardOutput(); $out.Write($bytes, 0, $bytes.Length); $out.Flush()';
+
+/** PowerShell 이 멈추면 감시 주기 전체가 멈춰 카드가 갱신되지 않는다 — 이 시간이 지나면 끊고 오류로 알린다 */
+const WINDOWS_PS_TIMEOUT_MS = 15_000;
 
 /** 0001-01-01 부터 1970-01-01 까지의 .NET ticks(100ns) */
 const UNIX_EPOCH_TICKS = 621355968000000000n;
@@ -88,6 +93,7 @@ async function listProcessesWindows(): Promise<Map<number, ProcessInfo>> {
   const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_PS_SCRIPT], {
     maxBuffer: 32 * 1024 * 1024,
     windowsHide: true,
+    timeout: WINDOWS_PS_TIMEOUT_MS,
   });
   return parseWindowsProcesses(stdout);
 }
@@ -102,7 +108,7 @@ interface WindowsProcessRow {
 /** listProcessesWindows 의 JSON 출력 → pid → 정보. 명령줄이 없는(권한 없는 시스템) 프로세스는 뺀다 */
 export function parseWindowsProcesses(json: string): Map<number, ProcessInfo> {
   const processes = new Map<number, ProcessInfo>();
-  // [Text.Encoding]::UTF8 은 맨 앞에 BOM 을 낼 수 있어 뗀다
+  // 맨 앞에 BOM 이 붙어 오면 뗀다
   const text = json.replace(/^﻿/, '').trim();
   if (text === '') return processes;
   const parsed = JSON.parse(text) as WindowsProcessRow | WindowsProcessRow[];

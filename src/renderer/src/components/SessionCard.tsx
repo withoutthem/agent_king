@@ -7,7 +7,7 @@ import CheckCircle from '@mui/icons-material/CheckCircle';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import PowerSettingsNew from '@mui/icons-material/PowerSettingsNew';
-import { Box, Card, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Card, Chip, CircularProgress, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { t } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { AgentSession } from '../../../shared/types';
@@ -224,30 +224,46 @@ const ringOut = keyframes`
 `;
 /** 누른 뒤 초록 체크를 보여 주는 시간(ms) */
 const SENT_SHOW_MS = 1500;
+/** 초록 체크 뒤, 대화 기록에 /check 가 잡힐 때까지 기다리는 최대 시간(ms) — 안 잡히면 버튼을 다시 켠다 */
+const WAIT_START_MS = 10_000;
 
-/** /check 보내기 — zellij 칸 안의 세션만 된다. 누르면 잠깐 초록 체크로 바뀐다 */
+/**
+ * /check 보내기 — zellij 칸 안의 세션만 된다. 누르면 잠깐 초록 체크로 바뀐다.
+ * check 가 도는 동안(보낸 직후 포함)은 도는 아이콘을 보이고 눌리지 않는다
+ */
 export function SendCheckButton({ session, onClick }: { session: AgentSession; onClick: () => void }) {
   const { t } = useTranslation();
-  const [sent, setSent] = useState(false);
+  // sent = 초록 체크, waiting = 보냈고 대화 기록에 잡히기를 기다리는 중
+  const [phase, setPhase] = useState<'idle' | 'sent' | 'waiting'>('idle');
+  // checkStatus 의 「check 중」과 같은 조건 — 보고 없이 끊긴 check 로 버튼이 영영 꺼지지 않게 일하는 중일 때만
+  const checking = session.check?.result === 'running' && session.state === 'busy';
   useEffect(() => {
-    if (!sent) return;
-    const timer = setTimeout(() => setSent(false), SENT_SHOW_MS);
+    if (phase === 'idle') return;
+    if (phase === 'waiting' && checking) {
+      setPhase('idle'); // 이제 checking 이 버튼을 막는다
+      return;
+    }
+    const timer = setTimeout(() => setPhase(phase === 'sent' ? 'waiting' : 'idle'), phase === 'sent' ? SENT_SHOW_MS : WAIT_START_MS);
     return () => clearTimeout(timer);
-  }, [sent]);
+  }, [phase, checking]);
   const handleClick = () => {
-    setSent(true);
+    setPhase('sent');
     onClick();
   };
-  const tip = session.zellij
-    ? t(session.state === 'busy' ? 'card.sendCheckQueued' : 'card.sendCheck', { pane: session.zellij })
-    : t('card.sendCheckUnavailable');
+  const sent = phase === 'sent';
+  const spinning = !sent && (checking || phase === 'waiting');
+  const tip = !session.zellij
+    ? t('card.sendCheckUnavailable')
+    : spinning
+      ? t('check.runningDetail')
+      : t(session.state === 'busy' ? 'card.sendCheckQueued' : 'card.sendCheck', { pane: session.zellij });
   return (
     <Tooltip title={tip}>
       {/* 꺼진 버튼에도 설명이 뜨게 span 으로 감싼다 */}
       <span>
         <IconButton
           size="small"
-          disabled={!session.zellij}
+          disabled={!session.zellij || phase !== 'idle' || checking}
           onClick={handleClick}
           sx={{
             p: '1px',
@@ -256,7 +272,9 @@ export function SendCheckButton({ session, onClick }: { session: AgentSession; o
           }}
         >
           {sent ? (
-            <CheckCircle sx={{ fontSize: 15, animation: `${pressPop} 0.4s ease-out` }} />
+            <CheckCircle color="success" sx={{ fontSize: 15, animation: `${pressPop} 0.4s ease-out` }} />
+          ) : spinning ? (
+            <CircularProgress color="info" size={13} thickness={5} sx={{ m: '1px' }} />
           ) : (
             <FactCheckOutlined sx={{ fontSize: 15 }} />
           )}

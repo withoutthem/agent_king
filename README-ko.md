@@ -6,8 +6,8 @@
 
 **TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
 
-[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.1/AgentKing-1.2.1-arm64.dmg)
-[![다운로드하기 — Windows x64 (실험적)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.1/AgentKing-1.2.1-win-x64.exe)
+[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.3.0/AgentKing-1.3.0-arm64.dmg)
+[![다운로드하기 — Windows x64 (실험적)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.3.0/AgentKing-1.3.0-win-x64.exe)
 
 [![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon · Windows x64 (실험적)](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-555)](#설치)
@@ -328,12 +328,12 @@ Worker 가 하는 일:
 
 | 상태 | 뜻 |
 |---|---|
-| 일하는 중 | 답을 만들거나 도구를 돌리는 중 |
+| 일하는 중 | 답을 만들거나 도구를 돌리는 중. 백그라운드 셸 · 서브에이전트가 끝나기를 기다리는 중도 여기 든다 |
 | 쉬는 중 | 입력을 기다린다 |
 | 확인 필요 | 질문을 띄웠거나, 아직 `(종료)` 하지 않은 Worker 가 쉬고 있다 — 사람이 볼 차례 |
 | 에러로 멈춤 | 네트워크 · 서버 오류로 멈췄다 — 머리 줄 **에러 재개** 로 이어 간다 |
 
-Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 멈춤」을 알아보지 못해 쉬는 중으로 보입니다.
+Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 멈춤」 · 백그라운드 작업 대기를 알아보지 못해 쉬는 중으로 보입니다.
 
 알림을 켜 두면 Worker 종료 · 확인 필요 · /check 결과 · 검수 차례를 macOS 알림으로 알려 줍니다. 알림은 앱 창이 떠 있을 때만 옵니다 — 창을 닫으면 앱이 Dock 에 남아 있어도 알림이 멈춥니다. Dock 아이콘에는 사람이 볼 일(확인 필요 세션 + 검수할 차수)의 수가 뜹니다(창을 닫아도 뜬다).
 

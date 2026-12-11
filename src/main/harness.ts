@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, isAbsolute, join, relative } from 'node:path';
 import { t } from 'i18next';
 import type { AgentSession, HarnessAgent, HarnessRound, ProjectView } from '../shared/types';
 import type { ProjectConfig } from './config';
@@ -35,6 +35,17 @@ export const samePath = (a: string, b: string): boolean => {
   return a.normalize('NFC').replace(/\/+$/, '') === b.normalize('NFC').replace(/\/+$/, '');
 };
 
+/**
+ * /start 의 폴더 → 저장소 기준 상대 경로(round.path 와 같은 꼴).
+ * 사람이 친 절대 경로(`/Users/…/docs/harness/…` · `C:\…\docs\harness\…`)는 저장소 안일 때만 상대 경로로 바꾸고, 밖이면 null(잇지 않는다)
+ */
+const repoRelative = (folder: string, projectDir: string): string | null => {
+  if (!isAbsolute(folder)) return folder;
+  const inside = relative(projectDir.normalize('NFC'), folder.normalize('NFC'));
+  const outside = inside === '' || isAbsolute(inside) || /^\.\.(?:[\\/]|$)/.test(inside); // 다른 드라이브면 relative 가 절대 경로를 준다
+  return outside ? null : inside;
+};
+
 /** harness 경로 → 수정 시각 · 「Progress」 마지막 줄. 파일이 바뀌었을 때만 다시 읽는다 */
 const reportCache = new Map<string, { mtimeMs: number; line: string | null }>();
 
@@ -58,7 +69,7 @@ const lastReportOf = (file: string): string | null => {
   }
 };
 
-const readAgents = (folderDir: string, roundPath: string, workers: AgentSession[]): HarnessAgent[] => {
+const readAgents = (folderDir: string, roundPath: string, workers: AgentSession[], projectDir: string): HarnessAgent[] => {
   let files: string[];
   try {
     files = readdirSync(folderDir);
@@ -70,9 +81,11 @@ const readAgents = (folderDir: string, roundPath: string, workers: AgentSession[
     const match = AGENT_FILE.exec(file);
     if (!match) continue;
     const name = match[1];
-    const session = workers.find(
-      (candidate) => candidate.harness?.agent === name && candidate.harness.folder !== null && samePath(candidate.harness.folder, roundPath),
-    );
+    const session = workers.find((candidate) => {
+      if (candidate.harness?.agent !== name || candidate.harness.folder === null) return false;
+      const folder = repoRelative(candidate.harness.folder, projectDir);
+      return folder !== null && samePath(folder, roundPath);
+    });
     const path = join(folderDir, file);
     agents.push({ name, file: path, closed: Boolean(match[2]), sessionId: session?.id ?? null, lastReport: lastReportOf(path) });
   }
@@ -133,7 +146,7 @@ export function readProject(project: ProjectConfig, sessions: AgentSession[]): P
       ready: false,
       report: report ?? null,
       auditSessionId: null,
-      agents: readAgents(dir, path, workers),
+      agents: readAgents(dir, path, workers, project.dir),
     };
     view.rounds.push(round);
     sortKeys.set(round, `${date}-${(number ?? '0').padStart(3, '0')}`);

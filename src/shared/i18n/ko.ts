@@ -162,6 +162,7 @@ export const ko: Messages = {
     speaking: '말하는 중',
     waitingInput: '입력 대기',
     working: '작업 중',
+    background: '백그라운드 작업 대기',
     apiError: 'API 오류',
   },
   main: {
@@ -173,6 +174,7 @@ export const ko: Messages = {
     configLanguage: 'language 는 auto · en · ko 중 하나여야 합니다',
     configFile: '설정 파일',
     configFallback: '설정 파일을 못 읽어 기본값을 씁니다 — {{reason}}',
+    monitorFailed: '세션을 읽지 못해 카드가 빠졌을 수 있습니다 — {{reason}}',
     languageSaveFailed: '언어를 설정 파일에 저장하지 못했습니다 — {{reason}}',
     projectNotFound: '프로젝트 {{name}} 를 설정에서 찾지 못했습니다',
     modelNotFound: '모델 {{id}} 를 설정에서 찾지 못했습니다',

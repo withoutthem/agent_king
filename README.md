@@ -6,8 +6,8 @@
 
 **Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
-[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.1/AgentKing-1.2.1-arm64.dmg)
-[![Download — Windows x64 (experimental)](https://img.shields.io/badge/Download-Windows%20x64%20(experimental)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.2.1/AgentKing-1.2.1-win-x64.exe)
+[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.3.0/AgentKing-1.3.0-arm64.dmg)
+[![Download — Windows x64 (experimental)](https://img.shields.io/badge/Download-Windows%20x64%20(experimental)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.3.0/AgentKing-1.3.0-win-x64.exe)
 
 [![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon · Windows x64 (experimental)](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64%20(experimental)-555)](#install)
@@ -328,12 +328,12 @@ Cards have four states.
 
 | State | Meaning |
 |---|---|
-| Working | Generating a reply or running a tool |
+| Working | Generating a reply or running a tool. Also covers waiting for a background shell · subagent to finish |
 | Idle | Waiting for input |
 | Needs you | Asked a question, or a Worker that has not marked `(done)` yet is idle — a human should look |
 | Stopped (error) | Stopped by a network · server error — continue with **Resume errored** in the header |
 
-Codex sessions have no conversation title (named `codex-{pid}`), and "Stopped (error)" is not detected for them, so they show as Idle.
+Codex sessions have no conversation title (named `codex-{pid}`), and "Stopped (error)" · waiting on background tasks are not detected for them, so they show as Idle.
 
 With notifications on, macOS notifications tell you about Worker completion · Needs you · /check results · audits ready to run. Notifications only arrive while the app window is open — closing the window stops them even if the app stays in the Dock. The Dock icon shows the number of things for a human to look at (Needs you sessions + rounds to audit), even with the window closed.
 

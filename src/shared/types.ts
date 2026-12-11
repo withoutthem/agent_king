@@ -4,7 +4,7 @@ import type { Language, LanguageSetting } from './i18n';
 
 export type AgentKind = 'claude' | 'codex';
 
-/** busy = 일하는 중, idle = 입력을 기다리는 중 */
+/** busy = 일하는 중(Claude 는 백그라운드 셸 · 서브에이전트를 기다리는 중 포함), idle = 입력을 기다리는 중 */
 export type SessionState = 'busy' | 'idle';
 
 /** 글 한 줄과 그 일이 시작된 시각(ms). 시각을 모르면 null */
@@ -130,6 +130,8 @@ export interface Snapshot {
   models: ModelChoice[];
   /** 설정 파일을 못 읽어 기본값을 쓰는 중이면 그 까닭 */
   configError: string | null;
+  /** 프로세스 목록 · Codex 를 못 읽어 세션 카드가 빠졌으면 그 까닭 */
+  monitorError: string | null;
 }
 
 /** Ghostty 새 창에서 돌릴 일 */

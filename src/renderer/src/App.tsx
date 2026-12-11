@@ -135,6 +135,11 @@ export function App() {
             {snapshot.configError}
           </Alert>
         )}
+        {snapshot.monitorError && (
+          <Alert severity="error" sx={{ py: 0 }}>
+            {snapshot.monitorError}
+          </Alert>
+        )}
         <Tooltip
           title={
             errored.length > 0

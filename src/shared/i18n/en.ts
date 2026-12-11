@@ -164,6 +164,7 @@ export const en = {
     speaking: 'Speaking',
     waitingInput: 'Waiting for input',
     working: 'Working',
+    background: 'Waiting on background task',
     apiError: 'API error',
   },
   /** main 이 버튼 결과 · 오류로 돌려주는 글 */
@@ -176,6 +177,7 @@ export const en = {
     configLanguage: 'language must be auto, en or ko',
     configFile: 'The settings file',
     configFallback: 'Could not read the settings file, using defaults — {{reason}}',
+    monitorFailed: 'Could not read sessions, some cards may be missing — {{reason}}',
     languageSaveFailed: 'Could not save the language to the settings file — {{reason}}',
     projectNotFound: 'Project {{name}} is not in the settings',
     modelNotFound: 'Model {{id}} is not in the settings',

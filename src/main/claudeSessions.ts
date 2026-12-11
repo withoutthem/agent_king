@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { t } from 'i18next';
-import type { AgentSession, SessionState } from '../shared/types';
+import type { AgentSession, SessionState, Stamped } from '../shared/types';
 import { Conversation } from './conversation';
 import { arr, num, obj, oneLine, str, time, type Json } from './json';
 import { JsonlTail } from './jsonlTail';
@@ -11,7 +11,7 @@ import { zellijSessionOf } from './zellij';
 
 /*
  * Claude Code 세션 감시.
- * - ~/.claude/sessions/{pid}.json: 떠 있는 세션마다 하나 — 세션 id · 띄운 폴더 · 이름 · 상태(busy · idle).
+ * - ~/.claude/sessions/{pid}.json: 떠 있는 세션마다 하나 — 세션 id · 띄운 폴더 · 이름 · 상태(busy · shell · idle 등).
  *   세션이 끝나도 파일이 남을 수 있어 pid 와 프로세스 시작 시각(procStart)이 지금 프로세스와 맞는 것만 산 것으로 본다.
  * - ~/.claude/projects/{폴더}/{세션 id}.jsonl: 대화 기록 — 마지막 명령 · 지금 도는 도구 · 제목을 여기서 읽는다.
  */
@@ -64,19 +64,52 @@ const readSessionFile = (path: string): SessionFile | null => {
   };
 };
 
-/*
- * Windows: procStart 는 .NET ticks 글로 보고됐고 listProcesses 의 lstart 도 ticks 글이라 그대로 견준다(docs/windows-설계.md §3-2).
- * 확인 필요 W4: 정밀도가 달라(끝자리 반올림 등) 완전 일치가 깨지면 win32 에서만 10ms(100000 ticks) 이내를 같다고 본다 — 실기 결과를 보고 정한다.
- */
 const sameStart = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+
+/** 10ms — Win32_Process.CreationDate 는 1µs 까지라, 100ns 까지 적힌 procStart 와 끝자리가 다를 수 있다(docs/windows-설계.md §3-2) */
+const START_TOLERANCE_TICKS = 100_000n;
+const TICKS_PER_MINUTE = 600_000_000n;
+
+/**
+ * Windows: 프로세스 생성 시각 ticks 글(lstart, UTC)과 세션 파일의 procStart(ticks 글)가 같은 시각인가.
+ * - 10ms 이내 차이는 같다고 본다(정밀도 차이).
+ * - procStart 가 현지 시각 ticks 이면 시간대만큼 어긋나므로, 그만큼 뺀 차이도 본다.
+ *   offsetMinutes = Date.getTimezoneOffset()(UTC − 현지, 분 — 한국은 -540).
+ * 예: ("639147170176297300", "639147170176297345", -540) → true, ("639147170176297300", "639147494176297300", -540) → true(9시간 차이)
+ * 확인 필요 W4: 실제 procStart 가 UTC · 현지 중 무엇이고 정밀도가 얼마인지.
+ */
+export function sameStartWindows(lstart: string, procStart: string, offsetMinutes: number): boolean {
+  const abs = (value: bigint): bigint => (value < 0n ? -value : value);
+  const diff = BigInt(procStart) - BigInt(lstart);
+  if (abs(diff) <= START_TOLERANCE_TICKS) return true;
+  const localShift = -BigInt(offsetMinutes) * TICKS_PER_MINUTE;
+  return abs(diff - localShift) <= START_TOLERANCE_TICKS;
+}
+
+/** Windows 판정 — procStart 가 ticks 글이 아니면 꼴을 모르므로 옛 판정(명령줄에 claude)으로 본다. 카드가 통째로 안 보이는 것보다 낫다 */
+const isAliveWindows = (session: SessionFile, running: ProcessInfo): boolean => {
+  const procStart = session.procStart?.trim() ?? '';
+  if (!/^\d+$/.test(procStart) || !/^\d+$/.test(running.lstart)) return /\bclaude\b/.test(running.args);
+  return sameStartWindows(running.lstart, procStart, new Date(running.startedAt).getTimezoneOffset());
+};
 
 /** 세션 파일의 프로세스가 아직 떠 있다 — pid 가 다른 프로그램에 다시 쓰였으면 시작 시각이 달라 걸러진다 */
 const isAlive = (session: SessionFile, processes: Map<number, ProcessInfo>): boolean => {
   const running = processes.get(session.pid);
   if (!running) return false;
+  if (process.platform === 'win32') return isAliveWindows(session, running);
   // procStart 없는 옛 판정의 \bclaude\b 는 Windows 의 `C:\…\claude.exe` 에도 맞는다(261210 node 로 확인)
   return session.procStart ? sameStart(running.lstart, session.procStart) : /\bclaude\b/.test(running.args);
 };
+
+/**
+ * 세션 파일 status 중 일하는 중으로 보는 값.
+ * - busy: 차례를 진행하는 중
+ * - shell: 차례는 끝났지만 백그라운드 셸(run_in_background)이 돈다 — 끝나면 알림을 받아 차례를 이어 간다(261211 v2.1.345 실측)
+ * 서브에이전트를 기다리는 동안은 busy 로 적힌다(같은 날 실측)
+ */
+const BUSY_STATUS = 'busy';
+const BACKGROUND_STATUS = 'shell';
 
 /** 사람에게 묻는 도구 — 답을 받을 때까지 세션이 멈춰 있다 */
 const ASK_TOOL = 'AskUserQuestion';
@@ -226,8 +259,15 @@ export class ClaudeWatcher {
       if (!session || !isAlive(session, processes)) continue;
       alive.add(session.sessionId);
 
-      const state: SessionState = session.status === 'busy' ? 'busy' : 'idle';
+      const background = session.status === BACKGROUND_STATUS;
+      const state: SessionState = session.status === BUSY_STATUS || background ? 'busy' : 'idle';
       const conversation = this.follow(session.sessionId);
+
+      let activity: Stamped;
+      if (background) activity = { text: t('activity.background'), at: session.statusUpdatedAt };
+      else if (conversation) activity = conversation.activity(state, session.statusUpdatedAt);
+      else activity = { text: state === 'busy' ? t('activity.working') : t('activity.waitingInput'), at: session.statusUpdatedAt };
+
       sessions.push({
         id: `claude:${session.pid}`,
         kind: 'claude',
@@ -237,9 +277,7 @@ export class ClaudeWatcher {
         state,
         startedAt: session.startedAt,
         title: conversation?.title ?? null,
-        activity: conversation
-          ? conversation.activity(state, session.statusUpdatedAt)
-          : { text: state === 'busy' ? t('activity.working') : t('activity.waitingInput'), at: session.statusUpdatedAt },
+        activity,
         lastPrompt: conversation?.lastPrompt ?? null,
         harness: conversation?.harness ?? null,
         task: conversation?.task ?? null,

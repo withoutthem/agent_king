@@ -202,6 +202,9 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
       return { ok: true, message: t('main.launched', { project: project.name, model: model.label, prompt }) };
     }
 
+    // 세션을 못 읽은 상태면 떠 있는 Worker · 검수 세션도 안 보여 또 띄우게 된다 — 띄우지 않고 까닭을 알린다
+    if (snapshot.monitorError) return fail(snapshot.monitorError);
+
     const round = view.rounds.find((candidate) => candidate.folder === request.folder);
     if (!round) return fail(t('main.roundNotFound', { folder: request.folder }));
 
