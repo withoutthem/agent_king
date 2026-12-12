@@ -193,18 +193,16 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
           twoLines
         />
         {task && <Row icon={<AssignmentOutlined />} label={t('card.task')} text={task} />}
-        {/* Worker 는 /check 를 안 했어도 보내기 버튼과 함께 보인다 */}
-        {(session.harness || session.check) && (
-          <Row
-            icon={<FactCheckOutlined />}
-            label="/check"
-            text={session.check ? checkStatus(session.check, busy).label : t('check.notYet')}
-            meta={ago(checkTime)}
-            // 통과는 초록, 결함은 빨강 굵은 글
-            strongColor={session.check?.result === 'pass' ? 'success.main' : session.check?.result === 'fail' ? 'error.main' : undefined}
-            end={session.harness && <SendCheckButton session={session} onClick={onSendCheck} />}
-          />
-        )}
+        {/* Worker 든 일반 세션이든 /check 를 안 했어도 보내기 버튼과 함께 보인다 */}
+        <Row
+          icon={<FactCheckOutlined />}
+          label="/check"
+          text={session.check ? checkStatus(session.check, busy).label : t('check.notYet')}
+          meta={ago(checkTime)}
+          // 통과는 초록, 결함은 빨강 굵은 글
+          strongColor={session.check?.result === 'pass' ? 'success.main' : session.check?.result === 'fail' ? 'error.main' : undefined}
+          end={<SendCheckButton session={session} onClick={onSendCheck} />}
+        />
       </Box>
     </Card>
   );
@@ -229,7 +227,8 @@ const WAIT_START_MS = 10_000;
 
 /**
  * /check 보내기 — zellij 칸 안의 세션만 된다. 누르면 잠깐 초록 체크로 바뀐다.
- * check 가 도는 동안(보낸 직후 포함)은 도는 아이콘을 보이고 눌리지 않는다
+ * check 가 도는 동안(보낸 직후 포함)은 도는 아이콘을 보이고 눌리지 않는다.
+ * check 를 통과했으면 버튼 대신 ✅ 이모지를 보인다
  */
 export function SendCheckButton({ session, onClick }: { session: AgentSession; onClick: () => void }) {
   const { t } = useTranslation();
@@ -257,6 +256,16 @@ export function SendCheckButton({ session, onClick }: { session: AgentSession; o
     : spinning
       ? t('check.runningDetail')
       : t(session.state === 'busy' ? 'card.sendCheckQueued' : 'card.sendCheck', { pane: session.zellij });
+  // 통과했으면 버튼 대신 체크 이모지를 보인다
+  if (session.check?.result === 'pass') {
+    return (
+      <Tooltip title={t('check.passDetail')}>
+        <Box component="span" sx={{ fontSize: 15, lineHeight: 1, px: '1px', cursor: 'default' }}>
+          ✅
+        </Box>
+      </Tooltip>
+    );
+  }
   return (
     <Tooltip title={tip}>
       {/* 꺼진 버튼에도 설명이 뜨게 span 으로 감싼다 */}
