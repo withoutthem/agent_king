@@ -43,9 +43,10 @@ win:
       arch: x64
   # 앱 아이콘 — 1024px png 를 electron-builder 가 ico 로 바꾼다
   icon: build/icon.png
-  # exe 의 아이콘 · 버전 정보를 고치지 않는다 — 맥에서 wine 없이 빌드하려고. 대신 Electron 기본으로 남는다(확인 필요 W9).
-  # 서명도 없다 — 받은 사람은 SmartScreen 「추가 정보 → 실행」을 한 번 누른다.
-  signAndEditExecutable: false
+  # 서명만 건너뛴다 — 받은 사람은 SmartScreen 「추가 정보 → 실행」을 한 번 누른다.
+  # exe 의 아이콘 · 버전 정보는 넣는다. electron-builder 26 은 순수 JS(resedit)로 고쳐 맥에서도 wine 없이 된다.
+  # 예전 signAndEditExecutable: false 는 아이콘까지 건너뛰어 exe · 작업 표시줄 · 바로 가기가 Electron 기본 아이콘이었다(261212 Windows 실측).
+  signExecutable: false
 
 nsis:
   # 설치 위치를 고를 수 있게 단계형 설치 화면을 쓴다
