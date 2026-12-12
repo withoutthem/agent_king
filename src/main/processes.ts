@@ -25,7 +25,7 @@ export interface ProcessInfo {
   pid: number;
   ppid: number;
   /** ps 의 lstart 를 UTC 로 받은 글(예: "Tue Dec  8 07:42:15 2026") — Claude 세션 파일의 procStart 와 같은 꼴.
-   *  Windows 는 생성 시각 .NET ticks(UTC) 10진 글(예: "639147170176297300") */
+   *  Windows 는 생성 시각 FILETIME(1601-01-01 UTC 부터 100ns) 10진 글(예: "134415457242013700") — 역시 procStart 와 같은 꼴 */
   lstart: string;
   startedAt: number;
   /** 명령 줄 전체 */
@@ -66,7 +66,9 @@ export async function listProcesses(): Promise<Map<number, ProcessInfo>> {
 
 /*
  * Windows 프로세스 목록 — PowerShell 한 번으로 Win32_Process 를 JSON 으로 받는다(docs/windows-설계.md §3-1).
- * t 는 ticks 를 글로 낸다 — JSON 숫자로 내면 2^53 을 넘어 끝자리가 깨진다.
+ * t 는 생성 시각 FILETIME(ToFileTimeUtc)을 글로 낸다 — JSON 숫자로 내면 2^53 을 넘어 끝자리가 깨진다.
+ * Claude Code 가 세션 파일 procStart 에 적는 꼴이 FILETIME(UTC)이다. 전에는 .NET Ticks(0001년 기준)로 내서 기준점이 달라
+ * 모든 Claude 세션이 끝난 것으로 판정되고 카드가 하나도 안 떴다(261212 v2.1.345 실측: procStart 134415457242013709 · FILETIME 134415457242013700).
  * 출력은 UTF-8 바이트로 표준 출력에 바로 쓴다. [Console]::OutputEncoding 을 바꾸는 방식은 windowsHide(콘솔 없이 띄움)일 때
  * "핸들이 잘못되었습니다" 오류를 낼 수 있고, 그냥 내보내면 PowerShell 5.1 이 콘솔 코드 페이지로 내 한글 경로가 깨진다.
  * CreationDate 가 빈 프로세스(System Idle Process 등)는 t 를 null 로 낸다 — 빈 값에 메서드를 부르면 오류로 끝 코드가 1 이 되어 목록 전체가 실패한다.
@@ -76,7 +78,7 @@ export async function listProcesses(): Promise<Map<number, ProcessInfo>> {
 const WINDOWS_PS_SCRIPT =
   '$json = Get-CimInstance Win32_Process | ForEach-Object { [pscustomobject]@{ ' +
   'p=$_.ProcessId; pp=$_.ParentProcessId; ' +
-  't=$(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().Ticks.ToString() } else { $null }); ' +
+  't=$(if ($_.CreationDate) { $_.CreationDate.ToFileTimeUtc().ToString() } else { $null }); ' +
   'a=$_.CommandLine } } | ' +
   'ConvertTo-Json -Compress; ' +
   '$bytes = [Text.Encoding]::UTF8.GetBytes([string]$json); ' +
@@ -85,8 +87,8 @@ const WINDOWS_PS_SCRIPT =
 /** PowerShell 이 멈추면 감시 주기 전체가 멈춰 카드가 갱신되지 않는다 — 이 시간이 지나면 끊고 오류로 알린다 */
 const WINDOWS_PS_TIMEOUT_MS = 15_000;
 
-/** 0001-01-01 부터 1970-01-01 까지의 .NET ticks(100ns) */
-const UNIX_EPOCH_TICKS = 621355968000000000n;
+/** 1601-01-01 부터 1970-01-01 까지의 FILETIME(100ns) */
+const UNIX_EPOCH_FILETIME = 116444736000000000n;
 
 async function listProcessesWindows(): Promise<Map<number, ProcessInfo>> {
   // windowsHide — 콘솔 없는 앱(설치본)이 2초마다 PowerShell 을 띄울 때 콘솔 창이 번쩍 뜨지 않게 숨긴다
@@ -116,7 +118,7 @@ export function parseWindowsProcesses(json: string): Map<number, ProcessInfo> {
   const rows = Array.isArray(parsed) ? parsed : [parsed];
   for (const row of rows) {
     if (row.a == null || row.t == null) continue;
-    const startedAt = Number((BigInt(row.t) - UNIX_EPOCH_TICKS) / 10000n);
+    const startedAt = Number((BigInt(row.t) - UNIX_EPOCH_FILETIME) / 10000n);
     processes.set(row.p, { pid: row.p, ppid: row.pp, lstart: row.t, startedAt, args: row.a });
   }
   return processes;

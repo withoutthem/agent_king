@@ -68,29 +68,23 @@ const sameStart = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim
 
 /** 10ms — Win32_Process.CreationDate 는 1µs 까지라, 100ns 까지 적힌 procStart 와 끝자리가 다를 수 있다(docs/windows-설계.md §3-2) */
 const START_TOLERANCE_TICKS = 100_000n;
-const TICKS_PER_MINUTE = 600_000_000n;
 
 /**
- * Windows: 프로세스 생성 시각 ticks 글(lstart, UTC)과 세션 파일의 procStart(ticks 글)가 같은 시각인가.
- * - 10ms 이내 차이는 같다고 본다(정밀도 차이).
- * - procStart 가 현지 시각 ticks 이면 시간대만큼 어긋나므로, 그만큼 뺀 차이도 본다.
- *   offsetMinutes = Date.getTimezoneOffset()(UTC − 현지, 분 — 한국은 -540).
- * 예: ("639147170176297300", "639147170176297345", -540) → true, ("639147170176297300", "639147494176297300", -540) → true(9시간 차이)
- * 확인 필요 W4: 실제 procStart 가 UTC · 현지 중 무엇이고 정밀도가 얼마인지.
+ * Windows: 프로세스 생성 시각 FILETIME 글(lstart, UTC)과 세션 파일의 procStart 가 같은 시각인가. 10ms 이내 차이는 같다고 본다(정밀도 차이).
+ * procStart 는 FILETIME(1601-01-01 UTC 부터 100ns) 글이다 — 261212 v2.1.345 실측(W4 확인):
+ * procStart 134415457242013709 · Win32_Process.CreationDate.ToFileTimeUtc() 134415457242013700(9 차이).
+ * 예: ("134415457242013700", "134415457242013709") → true
  */
-export function sameStartWindows(lstart: string, procStart: string, offsetMinutes: number): boolean {
-  const abs = (value: bigint): bigint => (value < 0n ? -value : value);
+export function sameStartWindows(lstart: string, procStart: string): boolean {
   const diff = BigInt(procStart) - BigInt(lstart);
-  if (abs(diff) <= START_TOLERANCE_TICKS) return true;
-  const localShift = -BigInt(offsetMinutes) * TICKS_PER_MINUTE;
-  return abs(diff - localShift) <= START_TOLERANCE_TICKS;
+  return (diff < 0n ? -diff : diff) <= START_TOLERANCE_TICKS;
 }
 
-/** Windows 판정 — procStart 가 ticks 글이 아니면 꼴을 모르므로 옛 판정(명령줄에 claude)으로 본다. 카드가 통째로 안 보이는 것보다 낫다 */
+/** Windows 판정 — procStart 가 숫자 글이 아니면 꼴을 모르므로 옛 판정(명령줄에 claude)으로 본다. 카드가 통째로 안 보이는 것보다 낫다 */
 const isAliveWindows = (session: SessionFile, running: ProcessInfo): boolean => {
   const procStart = session.procStart?.trim() ?? '';
   if (!/^\d+$/.test(procStart) || !/^\d+$/.test(running.lstart)) return /\bclaude\b/.test(running.args);
-  return sameStartWindows(running.lstart, procStart, new Date(running.startedAt).getTimezoneOffset());
+  return sameStartWindows(running.lstart, procStart);
 };
 
 /** 세션 파일의 프로세스가 아직 떠 있다 — pid 가 다른 프로그램에 다시 쓰였으면 시작 시각이 달라 걸러진다 */
@@ -110,6 +104,11 @@ const isAlive = (session: SessionFile, processes: Map<number, ProcessInfo>): boo
  */
 const BUSY_STATUS = 'busy';
 const BACKGROUND_STATUS = 'shell';
+/**
+ * 사람의 답을 기다리는 중(AskUserQuestion 질문 등) — 쉬는 중이지만 확인 필요로 본다.
+ * 이때 대화 기록에는 질문 도구 호출이 아직 적혀 있지 않아 기록만으로는 알 수 없다(261212 v2.1.345 Windows 실측)
+ */
+const WAITING_STATUS = 'waiting';
 
 /** 사람에게 묻는 도구 — 답을 받을 때까지 세션이 멈춰 있다 */
 const ASK_TOOL = 'AskUserQuestion';
@@ -262,9 +261,11 @@ export class ClaudeWatcher {
       const background = session.status === BACKGROUND_STATUS;
       const state: SessionState = session.status === BUSY_STATUS || background ? 'busy' : 'idle';
       const conversation = this.follow(session.sessionId);
+      const asking = (conversation?.asking ?? false) || session.status === WAITING_STATUS;
 
       let activity: Stamped;
       if (background) activity = { text: t('activity.background'), at: session.statusUpdatedAt };
+      else if (asking && state === 'idle') activity = { text: t('activity.asking'), at: session.statusUpdatedAt };
       else if (conversation) activity = conversation.activity(state, session.statusUpdatedAt);
       else activity = { text: state === 'busy' ? t('activity.working') : t('activity.waitingInput'), at: session.statusUpdatedAt };
 
@@ -282,7 +283,7 @@ export class ClaudeWatcher {
         harness: conversation?.harness ?? null,
         task: conversation?.task ?? null,
         check: conversation?.check ?? null,
-        waiting: conversation?.asking ?? false, // 쉬는 Worker 는 monitor 가 harness 를 읽은 뒤 더한다
+        waiting: asking, // 쉬는 Worker 는 monitor 가 harness 를 읽은 뒤 더한다
         // 다시 시도하는 동안은 busy 다 — 쉬고 있을 때만 멈춘 것이다
         error: state === 'idle' ? (conversation?.error ?? null) : null,
         zellij: zellijSessionOf(session.pid, processes),

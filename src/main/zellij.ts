@@ -26,13 +26,41 @@ const ENTER_DELAY_MS = 300;
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** zellij 클라이언트 명령줄의 세션 이름 — `zellij -s {이름} …` · `zellij --session {이름}` · `zellij attach {이름}` */
+const CLIENT_SESSION = /\s(?:-s|--session)\s+"?([^"\s]+)|\sattach\s+(?:-\S+\s+)*"?([^"\s-][^"\s]*)/;
+
+/**
+ * Windows 서버 소켓 파일 이름(예: f6eec61fe8b5) → 세션 이름. 소켓 이름은 세션 이름의 해시라 서버 명령줄로는 이름을 알 수 없다.
+ * 서버를 띄운 zellij 클라이언트(launcher.ts 의 `zellij.exe -s {세션} -n {레이아웃}`)가 서버의 부모라 그 명령줄에서 읽는다.
+ * 창을 닫아 클라이언트가 끝나도 서버가 살아 있는 동안은 이름이 같으므로 기억해 둔다. 키는 서버 pid · 시작 시각까지 넣는다(pid 재사용).
+ * 261212 zellij 0.46.1 실측: 서버 `zellij.exe --server …\zellij\contract_version_1\6ae28f445d3a` 의 부모가 `zellij.exe -s ak-probe-1 -n …`
+ */
+const windowsServerNames = new Map<string, string>();
+
+const windowsSessionName = (server: ProcessInfo, socketName: string, processes: Map<number, ProcessInfo>): string | null => {
+  const key = `${socketName}:${server.pid}:${server.lstart}`;
+  const known = windowsServerNames.get(key);
+  if (known) return known;
+  const client = processes.get(server.ppid);
+  // Windows 는 부모가 끝나면 그 pid 를 다른 프로세스에 다시 준다 — 서버보다 늦게 뜬 '부모'는 클라이언트가 아니다
+  const name = client && client.startedAt <= server.startedAt && programName(client.args) === 'zellij' ? CLIENT_SESSION.exec(client.args) : null;
+  const session = name?.[1] ?? name?.[2];
+  // 클라이언트 없이 뜬 서버(attach -b 등)이거나 클라이언트가 이미 끝났다 — 해시로는 zellij 명령을 보낼 수 없으니 칸 밖으로 본다
+  if (!session) return null;
+  windowsServerNames.set(key, session);
+  return session;
+};
+
 /** 프로세스가 도는 zellij 세션 이름. zellij 칸 밖이면 null */
 export function zellijSessionOf(pid: number, processes: Map<number, ProcessInfo>): string | null {
   let current = processes.get(pid);
   for (let depth = 0; current && depth < MAX_DEPTH; depth++) {
     const parent = processes.get(current.ppid);
     const server = parent && SERVER.exec(parent.args);
-    if (server) return win32.basename(server[1]);
+    if (server) {
+      const socketName = win32.basename(server[1]);
+      return process.platform === 'win32' ? windowsSessionName(parent, socketName, processes) : socketName;
+    }
     current = parent;
   }
   return null;
