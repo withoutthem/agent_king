@@ -70,6 +70,10 @@ export const ko: Messages = {
     quitOneTitle: '{{name}} 종료',
   },
   card: {
+    model: '모델',
+    effort: '추론 강도',
+    context: '컨텍스트 사용량',
+    tokens: '{{value}}토큰',
     quit: '세션 종료',
     folder: '폴더',
     now: '지금',
@@ -82,6 +86,14 @@ export const ko: Messages = {
     sendCheck: '/check 보내기 — zellij {{pane}} 칸에 입력합니다',
     sendCheckQueued: '/check 보내기 — zellij {{pane}} 칸에 입력합니다(일하는 중이면 줄 세워 뒀다가 처리)',
     sendCheckUnavailable: 'zellij 칸 밖에서 도는 세션이라 보낼 수 없습니다 — 그 창에서 직접 입력하세요',
+  },
+  quota: {
+    title: '7일 잔여 한도',
+    missing: '설치되지 않음',
+    offline: '연결되지 않음',
+    pending: '한도 정보 대기 중',
+    reset: '{{time}} 초기화',
+    label: '{{provider}} 7일 잔여 한도',
   },
   harness: {
     openHarness: 'harness 열기',

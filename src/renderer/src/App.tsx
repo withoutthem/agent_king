@@ -16,6 +16,7 @@ import { LaunchDialog, type LaunchTarget } from './components/LaunchDialog';
 import { SessionBoard, type SessionFilter } from './components/SessionBoard';
 import { TerminalPanel } from './components/TerminalPanel';
 import { ZoomIndicator } from './components/ZoomIndicator';
+import { WeeklyLimits } from './components/WeeklyLimits';
 import { useNotifications } from './useNotifications';
 import { useSnapshot } from './useSnapshot';
 
@@ -201,7 +202,7 @@ export function App() {
       </Stack>
 
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        <Box sx={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
+        <Box sx={{ flex: 1, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
           <SessionBoard
             sessions={snapshot.sessions}
             filter={filter}
@@ -210,6 +211,7 @@ export function App() {
             onSendCheck={(id) => void sendCheck(id)}
             onFocus={(id) => void focusSession(id)}
           />
+          {snapshot.providers && <WeeklyLimits providers={snapshot.providers} />}
         </Box>
         {harnessOpen ? (
           <Box sx={{ width: 340, flexShrink: 0, overflow: 'auto', borderLeft: 1, borderColor: 'divider' }}>

@@ -2,13 +2,14 @@ import { closeSync, openSync, readdirSync, readSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { t } from 'i18next';
-import type { AgentSession } from '../shared/types';
+import type { AgentSession, WeeklyLimit } from '../shared/types';
 import { Conversation } from './conversation';
-import { arr, obj, oneLine, str, time, type Json } from './json';
+import { arr, num, obj, oneLine, str, time, type Json } from './json';
 import { JsonlTail } from './jsonlTail';
 import { samePath } from './harness';
 import { listOpenFiles, programName, type OpenFiles, type ProcessInfo } from './processes';
 import { zellijSessionOf } from './zellij';
+import { emptyStatus, latestWeekly, weeklyLimit } from './usage';
 
 /*
  * Codex CLI 세션 감시.
@@ -98,8 +99,56 @@ interface Followed {
   tail: JsonlTail;
   conversation: Conversation;
   busy: boolean;
+  weekly: WeeklyLimit | null;
   /** busy · idle 로 바뀐 시각 */
   since: number | null;
+}
+
+/** Codex TUI의 context-used는 고정 프롬프트 12,000토큰을 제외한 남은 비율의 보수입니다. */
+const BASELINE_TOKENS = 12_000;
+const WEEK_MINUTES = 7 * 24 * 60;
+
+function readUsage(entry: Json, followed: Followed): void {
+  const payload = obj(entry.payload);
+  if (!payload) return;
+  const status = followed.conversation.status;
+  if (entry.type === 'compacted' || (entry.type === 'event_msg' && payload.type === 'context_compacted')) {
+    status.contextPercent = null;
+    status.contextTokens = null;
+    return;
+  }
+  if (entry.type === 'turn_context') {
+    const model = str(payload.model);
+    if (model && model !== status.model) {
+      status.contextPercent = null;
+      status.contextTokens = null;
+    }
+    status.model = model ?? status.model;
+    status.effort = str(payload.effort) ?? str(obj(obj(payload.collaboration_mode)?.settings)?.reasoning_effort);
+    return;
+  }
+  if (entry.type !== 'event_msg' || payload.type !== 'token_count') return;
+  const info = obj(payload.info);
+  const used = num(obj(info?.last_token_usage)?.total_tokens);
+  const window = num(info?.model_context_window);
+  if (used !== null && used >= 0) {
+    status.contextTokens = used;
+    status.contextPercent = null;
+    if (window !== null && window > 0) {
+      const available = window - BASELINE_TOKENS;
+      const remaining = available <= 0 ? 0 : Math.min(1, Math.max(0, (window - used) / available));
+      status.contextPercent = 100 - Math.round(remaining * 100);
+    }
+  }
+  const limits = obj(payload.rate_limits);
+  if (!limits || (limits.limit_id != null && limits.limit_id !== 'codex')) return;
+  for (const value of [limits.primary, limits.secondary]) {
+    const period = obj(value);
+    if (period?.window_minutes !== WEEK_MINUTES) continue;
+    const reset = num(period.resets_at);
+    const sample = weeklyLimit(period.used_percent, time(entry.timestamp), reset === null ? null : reset * 1000);
+    if (sample) followed.weekly = sample;
+  }
 }
 
 const applyEntry = (entry: Json, followed: Followed): void => {
@@ -175,11 +224,14 @@ export class CodexWatcher {
   /** 기록 경로 → 첫 줄 정보(codex CLI 기록이 아니면 null) */
   private readonly metas = new Map<string, RolloutMeta | null>();
 
+  weekly: WeeklyLimit | null = null;
+
   async read(processes: Map<number, ProcessInfo>): Promise<AgentSession[]> {
     // codex 가 띄운 codex(자식)는 같은 세션이라 뺀다
     const clis = [...processes.values()].filter((running) => isCodexCli(running) && !isCodexCli(processes.get(running.ppid)));
     if (clis.length === 0) {
       this.followed.clear();
+      this.weekly = null;
       return [];
     }
 
@@ -202,6 +254,7 @@ export class CodexWatcher {
         name: `codex-${running.pid}`,
         cwd,
         state,
+        status: { ...(followed?.conversation.status ?? emptyStatus()) },
         startedAt: running.startedAt,
         title: null,
         activity: followed ? followed.conversation.activity(state, followed.since) : { text: t('activity.waitingInput'), at: running.startedAt },
@@ -219,6 +272,7 @@ export class CodexWatcher {
     for (const path of this.followed.keys()) {
       if (!used.has(path)) this.followed.delete(path);
     }
+    this.weekly = latestWeekly([this.weekly, ...Array.from(this.followed.values(), (item) => item.weekly)]);
     return sessions;
   }
 
@@ -338,16 +392,20 @@ export class CodexWatcher {
   private follow(path: string): Followed | null {
     let followed = this.followed.get(path);
     if (!followed) {
-      followed = { tail: new JsonlTail(path), conversation: new Conversation(), busy: false, since: null };
+      followed = { tail: new JsonlTail(path), conversation: new Conversation(), busy: false, since: null, weekly: null };
       this.followed.set(path, followed);
     }
     try {
       const read = followed.tail.read();
-      if (read.reset) Object.assign(followed, { conversation: new Conversation(), busy: false, since: null });
+      if (read.reset) Object.assign(followed, { conversation: new Conversation(), busy: false, since: null, weekly: null });
       for (const entry of read.head) {
+        readUsage(entry, followed);
         if (entry.type === 'event_msg') applyHead(entry, followed.conversation);
       }
-      for (const entry of read.entries) applyEntry(entry, followed);
+      for (const entry of read.entries) {
+        readUsage(entry, followed);
+        applyEntry(entry, followed);
+      }
     } catch {
       this.followed.delete(path);
       return null;

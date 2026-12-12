@@ -2,12 +2,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { t } from 'i18next';
-import type { AgentSession, SessionState, Stamped } from '../shared/types';
+import type { AgentSession, SessionState, Stamped, WeeklyLimit } from '../shared/types';
+import { claudeAccountLimit, claudeStatusLine } from './claudeStatus';
 import { Conversation } from './conversation';
 import { arr, num, obj, oneLine, str, time, type Json } from './json';
 import { JsonlTail } from './jsonlTail';
 import type { ProcessInfo } from './processes';
 import { zellijSessionOf } from './zellij';
+import { emptyStatus, latestWeekly } from './usage';
 
 /*
  * Claude Code 세션 감시.
@@ -177,6 +179,32 @@ const applyUser = (entry: Json, at: number | null, conversation: Conversation): 
  */
 const RETRYABLE_ERROR = 'server_error';
 
+function readUsage(entry: Json, conversation: Conversation): void {
+  if (entry.isSidechain === true || entry.isApiErrorMessage === true) return;
+  const status = conversation.status;
+  if (entry.type === 'system' && entry.subtype === 'compact_boundary') {
+    status.contextTokens = null;
+  } else if (entry.type === 'api-request' && entry.querySource === 'repl_main_thread') {
+    const params = obj(entry.params);
+    const model = str(params?.model);
+    if (model && status.model !== model) status.contextTokens = null;
+    status.model = model ?? status.model;
+    status.effort = str(obj(params?.output_config)?.effort);
+  } else if (entry.type === 'assistant') {
+    const message = obj(entry.message);
+    const model = str(message?.model);
+    if (!model || model.startsWith('<')) return;
+    status.model = model;
+    status.effort = str(entry.effort) ?? str(entry.perTurnEffort);
+    const usage = obj(message?.usage);
+    const input = num(usage?.input_tokens);
+    status.contextTokens = input === null ? null : input + (num(usage?.cache_creation_input_tokens) ?? 0) + (num(usage?.cache_read_input_tokens) ?? 0);
+  } else {
+    return;
+  }
+  conversation.statusAt = time(entry.timestamp) ?? conversation.statusAt;
+}
+
 const applyAssistant = (entry: Json, at: number | null, conversation: Conversation): void => {
   // 오류도 assistant 줄로 남는다(isApiErrorMessage · error · 글 "API Error: …")
   if (entry.isApiErrorMessage === true) {
@@ -247,10 +275,12 @@ export class ClaudeWatcher {
   /** 세션 id → 이어 읽는 대화 기록 */
   private readonly followed = new Map<string, Followed>();
   private readonly transcriptPaths = new Map<string, string>();
+  weekly: WeeklyLimit | null = null;
 
   read(processes: Map<number, ProcessInfo>): AgentSession[] {
     const sessions: AgentSession[] = [];
     const alive = new Set<string>();
+    const limits: (WeeklyLimit | null)[] = [];
 
     for (const file of readdir(SESSIONS_DIR)) {
       if (!file.endsWith('.json')) continue;
@@ -261,6 +291,16 @@ export class ClaudeWatcher {
       const background = session.status === BACKGROUND_STATUS;
       const state: SessionState = session.status === BUSY_STATUS || background ? 'busy' : 'idle';
       const conversation = this.follow(session.sessionId);
+      const status = { ...(conversation?.status ?? emptyStatus()) };
+      const line = claudeStatusLine(session.sessionId, session.startedAt);
+      if (line) {
+        limits.push(line.weekly);
+        if (line.at >= (conversation?.statusAt ?? 0)) {
+          status.model = line.model ?? status.model;
+          status.effort = line.effort;
+          status.contextPercent = line.contextPercent;
+        }
+      }
       const asking = (conversation?.asking ?? false) || session.status === WAITING_STATUS;
 
       let activity: Stamped;
@@ -276,6 +316,7 @@ export class ClaudeWatcher {
         name: session.name ?? `claude-${session.pid}`,
         cwd: session.cwd,
         state,
+        status,
         startedAt: session.startedAt,
         title: conversation?.title ?? null,
         activity,
@@ -293,6 +334,8 @@ export class ClaudeWatcher {
     for (const sessionId of this.followed.keys()) {
       if (!alive.has(sessionId)) this.followed.delete(sessionId);
     }
+    if (alive.size) limits.push(claudeAccountLimit(), this.weekly);
+    this.weekly = latestWeekly(limits);
     return sessions;
   }
 
@@ -309,8 +352,14 @@ export class ClaudeWatcher {
     try {
       const read = followed.tail.read();
       if (read.reset) followed.conversation = new Conversation();
-      for (const entry of read.head) scanHead(entry, followed.conversation);
-      for (const entry of read.entries) applyEntry(entry, followed.conversation);
+      for (const entry of read.head) {
+        readUsage(entry, followed.conversation);
+        scanHead(entry, followed.conversation);
+      }
+      for (const entry of read.entries) {
+        readUsage(entry, followed.conversation);
+        applyEntry(entry, followed.conversation);
+      }
     } catch {
       // 기록이 옮겨졌거나 지워졌다 — 다음 주기에 다시 찾는다
       this.followed.delete(sessionId);

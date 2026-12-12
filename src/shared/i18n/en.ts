@@ -71,6 +71,10 @@ export const en = {
     quitOneTitle: 'Quit {{name}}',
   },
   card: {
+    model: 'Model',
+    effort: 'Reasoning effort',
+    context: 'Context used',
+    tokens: '{{value}} tokens',
     quit: 'Quit session',
     folder: 'Folder',
     now: 'Now',
@@ -83,6 +87,14 @@ export const en = {
     sendCheck: 'Send /check — types it into zellij pane {{pane}}',
     sendCheckQueued: 'Send /check — types it into zellij pane {{pane}} (queued while the session is working)',
     sendCheckUnavailable: 'This session runs outside a zellij pane, so /check cannot be sent — type it in that window',
+  },
+  quota: {
+    title: '7-day allowance remaining',
+    missing: 'Not installed',
+    offline: 'Disconnected',
+    pending: 'Waiting for usage data',
+    reset: 'Resets {{time}}',
+    label: '{{provider}} 7-day allowance remaining',
   },
   harness: {
     openHarness: 'Open harness',

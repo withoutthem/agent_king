@@ -4,6 +4,25 @@ import type { Language, LanguageSetting } from './i18n';
 
 export type AgentKind = 'claude' | 'codex';
 
+export interface AgentStatus {
+  model: string | null;
+  effort: string | null;
+  contextPercent: number | null;
+  contextTokens: number | null;
+}
+
+export interface WeeklyLimit {
+  remaining: number;
+  observedAt: number;
+  resetsAt: number | null;
+}
+
+export interface ProviderStatus {
+  installed: boolean;
+  connected: boolean;
+  weekly: WeeklyLimit | null;
+}
+
 /** busy = 일하는 중(Claude 는 백그라운드 셸 · 서브에이전트를 기다리는 중 포함), idle = 입력을 기다리는 중 */
 export type SessionState = 'busy' | 'idle';
 
@@ -44,6 +63,7 @@ export interface AgentSession {
   /** 띄운 폴더 */
   cwd: string;
   state: SessionState;
+  status: AgentStatus;
   startedAt: number;
   /** Claude 가 붙인 대화 제목. 없으면 null */
   title: string | null;
@@ -126,6 +146,7 @@ export interface Snapshot {
   /** 설정 파일의 language 값 — 언어 버튼이 지금 고른 것을 표시한다 */
   languageSetting: LanguageSetting;
   sessions: AgentSession[];
+  providers: Record<AgentKind, ProviderStatus>;
   projects: ProjectView[];
   models: ModelChoice[];
   /** 설정 파일을 못 읽어 기본값을 쓰는 중이면 그 까닭 */

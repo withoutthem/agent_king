@@ -1,6 +1,7 @@
 import { t } from 'i18next';
 import type { CheckState, HarnessRef, SessionState, SessionTask, Stamped } from '../shared/types';
 import { oneLine } from './json';
+import { emptyStatus } from './usage';
 
 /**
  * Worker 의 첫 명령 — Claude 는 `/start {Agent} {폴더}`, Codex 는 `$start {Agent} {폴더}`.
@@ -19,6 +20,8 @@ interface PendingTool extends Stamped {
 
 /** 대화 기록에서 읽어 낸 상태 — Claude · Codex 공용 */
 export class Conversation {
+  status = emptyStatus();
+  statusAt = 0;
   title: string | null = null;
   lastPrompt: Stamped | null = null;
   harness: HarnessRef | null = null;

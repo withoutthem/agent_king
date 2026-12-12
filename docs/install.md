@@ -79,6 +79,8 @@ The config file is `~/Library/Application Support/AgentKing/config.json` (Window
 - The app fills missing fields (models · codexFlags · staggerSeconds · language) with defaults.
 - If the file already exists, only update `programs` and leave the rest as is.
 
+AgentKing detects Claude Code and Codex independently. Each session card shows its model, effort and context usage. Codex reports its context percentage automatically. For the same percentage as the Claude terminal, use the optional [status line script](../hooks/claude-status.mjs) with Node.js on macOS or Windows. Set Claude's `statusLine.command` to `node "absolute path to claude-status.mjs"` and its `type` to `command`. To keep an existing status line, prefix its command with `node "absolute path to claude-status.mjs" --pipe | `.
+
 ## 4. Project setup (per project)
 
 Do the following for each `{project}`.

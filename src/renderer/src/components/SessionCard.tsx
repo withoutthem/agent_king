@@ -114,6 +114,10 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
   const promptTime = elapsed(session.lastPrompt?.at ?? null, now);
   const checkTime = elapsed(session.check?.at ?? null, now);
   const task = taskText(session);
+  const status = session.status;
+  let context = '—';
+  if (status?.contextPercent != null) context = `${status.contextPercent}%`;
+  else if (status?.contextTokens != null) context = t('card.tokens', { value: status.contextTokens.toLocaleString() });
   const state = session.error
     ? { label: t('state.error'), color: 'error' as const, border: 'error.main' }
     : session.waiting
@@ -173,6 +177,13 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
             </IconButton>
           </Tooltip>
         </Stack>
+        {status && (
+          <Box sx={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 1, my: 0.25, fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>
+            <Box component="span" title={t('card.model')} sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{status.model ?? '—'}</Box>
+            <Box component="span" title={t('card.effort')} sx={{ color: 'text.secondary' }}>effort {status.effort ?? '—'}</Box>
+            <Box component="span" title={t('card.context')} sx={{ color: 'info.light' }}>ctx {context}</Box>
+          </Box>
+        )}
         {session.title && (
           <Typography variant="caption" component="div" sx={{ color: 'text.secondary', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <HighlightAgents text={session.title} />

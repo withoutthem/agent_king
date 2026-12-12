@@ -1,5 +1,6 @@
 import { t } from 'i18next';
-import type { Snapshot } from '../shared/types';
+import type { AgentKind, ProviderStatus, Snapshot, WeeklyLimit } from '../shared/types';
+import { cliInstalled } from './cliInstalled';
 import { ClaudeWatcher } from './claudeSessions';
 import { CodexWatcher } from './codexSessions';
 import { loadConfig } from './config';
@@ -53,6 +54,11 @@ export class Monitor {
     for (const session of sessions) {
       if (session.state === 'idle' && openWorkers.has(session.id)) session.waiting = true;
     }
-    return { at: Date.now(), language, languageSetting: config.language, sessions, projects, models: config.models, configError: error, monitorError };
+    const provider = (kind: AgentKind, weekly: WeeklyLimit | null): ProviderStatus => {
+      const connected = sessions.some((session) => session.kind === kind);
+      return { connected, installed: connected || cliInstalled(kind, config.programs[kind]), weekly: connected ? weekly : null };
+    };
+    const providers = { claude: provider('claude', this.claude.weekly), codex: provider('codex', this.codex.weekly) };
+    return { at: Date.now(), language, languageSetting: config.language, sessions, providers, projects, models: config.models, configError: error, monitorError };
   }
 }

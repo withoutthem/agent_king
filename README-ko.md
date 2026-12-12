@@ -6,8 +6,8 @@
 
 **TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
 
-[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.3.0/AgentKing-1.3.0-arm64.dmg)
-[![다운로드하기 — Windows x64 (실험적)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.4.1/AgentKing-1.4.1-win-x64.exe)
+[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-arm64.dmg)
+[![다운로드하기 — Windows x64 (실험적)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-win-x64.exe)
 
 [![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon · Windows x64 (실험적)](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-555)](#설치)
@@ -323,6 +323,10 @@ Worker 가 하는 일:
 | 오른쪽 — harness 흐름 | 설정한 저장소마다 최근 3일의 차수. 검수가 끝난 차수는 오늘 것만 보인다. `>` 로 접는다 |
 | 차수 카드 | **Worker 실행** · **검수**, 진행 막대, 차수 폴더 열기 · 검수보고서 열기, **떠 있는 Worker N기 종료** |
 | Worker 줄 | 이름을 누르면 harness 파일을 연다. 상태 · /check 보내기 · 세션 종료 · (미실행이면) ▶ 실행 |
+
+세션 카드에는 모델, effort, 사용한 컨텍스트(`ctx`)가 표시됩니다. 세션 목록 아래의 **7일 잔여 한도**는 Claude와 Codex별로 한 번씩 표시됩니다. 잔여량이 50% 이하이면 주황색, 20% 이하이면 빨간색으로 바뀝니다. 각 CLI의 설치 여부와 연결 상태도 이곳에서 확인할 수 있습니다.
+
+Claude의 `ctx`는 기본적으로 최근 요청의 입력 토큰 수입니다. 터미널과 같은 백분율과 최신 주간 한도를 받으려면 [Claude 상태줄 스크립트](hooks/claude-status.mjs)를 저장하고 Claude 설정의 `statusLine.command`를 `node "스크립트의 절대 경로"`로 지정하세요(`statusLine.type`은 `command`입니다). 기존 상태줄을 사용하시면 기존 명령 앞에 `node "스크립트의 절대 경로" --pipe | `를 붙이세요. Windows에서도 Node.js와 스크립트 경로를 같은 방식으로 지정할 수 있습니다. Codex는 세션 기록에서 자동으로 읽습니다.
 
 카드 상태는 네 가지입니다.
 

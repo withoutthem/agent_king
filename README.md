@@ -6,8 +6,8 @@
 
 **Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
-[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.3.0/AgentKing-1.3.0-arm64.dmg)
-[![Download — Windows x64 (experimental)](https://img.shields.io/badge/Download-Windows%20x64%20(experimental)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.4.1/AgentKing-1.4.1-win-x64.exe)
+[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-arm64.dmg)
+[![Download — Windows x64 (experimental)](https://img.shields.io/badge/Download-Windows%20x64%20(experimental)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-win-x64.exe)
 
 [![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon · Windows x64 (experimental)](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64%20(experimental)-555)](#install)
@@ -323,6 +323,10 @@ For more work, write new TODO lines and repeat from step 3.
 | Right — harness flow | Rounds from the last 3 days for each configured repository. Of audited rounds, only today's are shown. Collapse with `>` |
 | Round card | **Run Workers** · **Audit**, progress bar, open round folder · open audit report, **Quit N running Workers** |
 | Worker row | Click the name to open the harness file. Status · send /check · quit session · (if not started) ▶ run |
+
+Each session card shows the model, reasoning effort, and context used (`ctx`). The **7-day allowance remaining** panel below the sessions shows one bar per provider. The bar turns amber at 50% remaining and red at 20%. The panel also shows whether each CLI is installed and connected.
+
+Claude's `ctx` defaults to the input token count of the latest request. To use the terminal's context percentage and live weekly limit, save the [Claude status line script](hooks/claude-status.mjs) and set Claude's `statusLine.command` to `node "absolute path to the script"` with `statusLine.type` set to `command`. If you already have a status line, prepend `node "absolute path to the script" --pipe | ` to its command. This works with Node.js on macOS and Windows. Codex reads both values from the session log automatically.
 
 Cards have four states.
 
