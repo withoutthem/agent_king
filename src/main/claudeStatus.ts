@@ -57,6 +57,6 @@ export function claudeStatusLine(sessionId: string, startedAt: number) {
     model: str(data.model),
     effort: str(data.effort),
     contextPercent: percent !== null && percent >= 0 && percent <= 100 ? Math.round(percent) : null,
-    weekly: weeklyLimit(data.weekUsed, num(data.weekObservedAt), reset === null ? null : reset * 1000),
+    weekly: weeklyLimit(data.weekUsed, num(data.weekObservedAt), reset === null ? time(data.resetsAt) : reset * 1000),
   };
 }

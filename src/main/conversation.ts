@@ -22,6 +22,7 @@ interface PendingTool extends Stamped {
 export class Conversation {
   status = emptyStatus();
   statusAt = 0;
+  contextAt = 0;
   title: string | null = null;
   lastPrompt: Stamped | null = null;
   harness: HarnessRef | null = null;

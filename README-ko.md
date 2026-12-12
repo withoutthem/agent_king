@@ -6,11 +6,12 @@
 
 **TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
 
-[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-arm64.dmg)
-[![다운로드하기 — Windows x64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-win-x64.exe)
+[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.0/AgentKing-1.6.0-arm64.dmg)
+[![다운로드하기 — Windows x64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.0/AgentKing-1.6.0-win-x64.exe)
+[![다운로드하기 — Ubuntu Desktop amd64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Ubuntu%20Desktop%20amd64-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.0/AgentKing-1.6.0-linux-amd64.deb)
 
 [![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
-[![macOS Apple Silicon · Windows x64](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64-555)](#설치)
+[![macOS Apple Silicon · Ubuntu Desktop amd64 · Windows x64](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Ubuntu%20Desktop%20amd64%20%C2%B7%20Windows%20x64-555)](#설치)
 [![라이선스 — 개인 사용 무료](https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-%EA%B0%9C%EC%9D%B8%20%EC%82%AC%EC%9A%A9%20%EB%AC%B4%EB%A3%8C-8957e5)](#라이선스)
 
 [English](README.md) · **한국어**
@@ -41,9 +42,11 @@ TODO 만 적으면 Claude Code · Codex Worker 여럿이 일을 나눠 개발하
 이 저장소에는 그 흐름을 이루는 **스킬 4개**와, 흐름 전체를 한 화면에서 띄우고 감시하는 **데스크톱 앱 AgentKing** 이 들어 있습니다.
 
 > [!NOTE]
-> **macOS(Apple Silicon) 가 주 플랫폼입니다.** macOS 에서는 Ghostty · zellij · macOS 자동화로 세션을 띄우고 감시합니다. Linux 는 지원하지 않습니다.
+> **macOS(Apple Silicon) 가 주 플랫폼입니다.** macOS 에서는 Ghostty · zellij · macOS 자동화로 세션을 띄우고 감시합니다.
 
 > **Windows 10/11 x64를 정식 지원합니다.** Worker는 Windows Terminal과 zellij 0.44.0 이상에서 실행됩니다. [Windows 설치 안내](#1-w-앱-설치--windows)
+
+> **Ubuntu Desktop amd64**는 24.04·26.04 LTS의 기본 GNOME 데스크톱을 지원합니다. [Ubuntu 설치 안내](#1-u-ubuntu-desktop에-설치하기)
 
 AgentKing 이 도움이 되셨다면 이 페이지 오른쪽 위의 ⭐ **Star** 를 눌러 주세요. 다른 개발자가 이 저장소를 찾는 데 도움이 됩니다. 감사합니다!
 
@@ -77,7 +80,7 @@ flowchart LR
 
 ![AgentKing 실제 화면(프로젝트 이름 · 경로는 가림) — Worker 9기가 한 차수를 동시에 구현하는 중. 왼쪽은 떠 있는 세션, 오른쪽은 harness 흐름](docs/images/app-live-ko.png)
 
-앱에서 **Worker 실행** 을 한 번 누르면 Ghostty 창에 zellij 칸을 나눠 Worker 를 한꺼번에 띄웁니다. 칸마다 Claude Code Worker 하나가 자기 harness 대로 구현하고 검사합니다. 창 하나에 8칸까지 들어가고, 넘치면 새 창이 열립니다.
+앱에서 **Worker 실행** 을 한 번 누르면 터미널 창에 zellij 칸을 나눠 Worker 를 한꺼번에 띄웁니다. 칸마다 Claude Code Worker 하나가 자기 harness 대로 구현하고 검사합니다. 창 하나에 8칸까지 들어가고, 넘치면 새 창이 열립니다.
 
 ![앱이 띄운 Worker 창(코드는 모자이크) — 왼쪽 창에 8칸, 오른쪽 창에 9번째 Worker](docs/images/workers-live.png)
 
@@ -109,11 +112,12 @@ flowchart LR
 
 | 이름 | 필요한 까닭 | 설치 |
 |---|---|---|
-| macOS (Apple Silicon) | 필수 — 또는 Windows 10/11 x64. Linux 미지원 | — |
+| 운영체제 | macOS(Apple Silicon), Ubuntu Desktop 24.04·26.04 LTS(GNOME, amd64), Windows 10/11 x64를 지원합니다. | — |
 | [Claude Code](https://claude.com/claude-code) | 스킬을 돌린다(필수) | 공식 안내 |
 | [Codex CLI](https://github.com/openai/codex) | Worker 를 Codex 로도 돌릴 때(선택) | 공식 안내 |
 | [Ghostty](https://ghostty.org) | macOS — 앱이 세션을 Ghostty 새 창에 띄운다 | `brew install --cask ghostty` |
 | [Windows Terminal](https://aka.ms/terminal) | Windows — Ghostty 자리를 맡는다 | Windows 11 기본 설치 · Windows 10 은 Microsoft Store |
+| GNOME Terminal 또는 Ptyxis | Ubuntu에서 Worker 창을 엽니다. | Ubuntu Desktop 기본 설치에 포함됩니다. |
 | [zellij](https://zellij.dev) | 창 하나를 칸 여러 개로 나눠 Worker 를 띄운다 | macOS `brew install zellij` · Windows 는 [zellij releases](https://github.com/zellij-org/zellij/releases) 에서 0.44.0 이상 |
 
 앱 없이 스킬만 써도 흐름은 돕니다. 그때는 터미널을 직접 열어 `/distribute` · `/start` · `/check` · `/audit` 을 입력합니다.
@@ -141,6 +145,16 @@ flowchart LR
 3. [Windows Terminal](https://aka.ms/terminal)(Windows 11 기본 설치)과 [zellij](https://github.com/zellij-org/zellij/releases) **0.44.0 이상**을 설치하고, PowerShell 에서 `wt.exe` · `zellij` 가 실행되는지 확인합니다.
 4. 세션은 Windows Terminal 에 뜨고, zellij 칸은 PowerShell 로 돕니다.
 5. 설정 파일은 `%APPDATA%\AgentKing\config.json` 입니다. claude · codex · zellij 를 기본 위치가 아닌 곳에 설치했다면 거기서 `programs` 를 고칩니다.
+
+### 1-U. Ubuntu Desktop에 설치하기
+
+Ubuntu Desktop 24.04·26.04 LTS의 **GNOME 그래픽 세션(amd64)**에서 사용합니다.
+
+1. 위의 **Ubuntu Desktop amd64** 버튼으로 설치 파일을 받고, 다운로드한 폴더에서 터미널을 여세요.
+2. `sudo apt install ./AgentKing-1.6.0-linux-amd64.deb`를 실행하세요.
+3. 앱 목록에서 **AgentKing**을 여세요. 분배·Worker 실행·검수 버튼을 사용하려면 Linux x86_64용 zellij를 설치하고 `zellij --version`으로 확인하세요. 검증에 사용한 버전은 0.46.1입니다. [zellij 릴리스](https://github.com/zellij-org/zellij/releases)
+
+Worker 창은 24.04에서 GNOME Terminal, 26.04에서 Ptyxis로 열립니다. Worker 카드를 누르면 해당 zellij 칸이 선택됩니다. **Alt+Tab**으로 터미널 창으로 전환하세요.
 
 ### 2. 스킬 설치 · 프로젝트 준비 — AI 에게 맡긴다
 
@@ -217,7 +231,7 @@ MyApp/
 
 | AgentKing | 앱 없이 |
 |---|---|
-| 오른쪽 harness 흐름에서 프로젝트 줄의 **분배** → Worker 수 · 분배 의도(선택) · 모델 → **띄우기**. Ghostty 새 창에서 분배 세션이 돈다 | 저장소 폴더에서 `claude` → `/distribute 3 frontend 위주` |
+| 오른쪽 harness 흐름에서 프로젝트 줄의 **분배** → Worker 수 · 분배 의도(선택) · 모델 → **띄우기**. 새 터미널 창에서 분배 세션을 실행합니다. | 저장소 폴더에서 `claude` → `/distribute 3 frontend 위주` |
 
 <img src="docs/images/distribute-ko.png" alt="분배 창 — Worker 수, 분배 의도, 모델" width="480">
 
@@ -253,7 +267,7 @@ harness 한 장에 들어 있는 것:
 |---|---|
 | 차수 카드의 **Worker 실행 N** — 아직 안 끝났고 떠 있지 않은 Worker 를 모두 띄운다. **미실행** Worker 줄의 ▶ 는 그 Worker 하나만 띄운다 | Worker 마다 저장소 폴더에서 `claude` → `/start SearchAgent docs/harness/261209-1차` |
 
-- 앱은 Ghostty 새 창 하나에 zellij 칸을 8개까지 열고, 칸마다 3초 간격으로 띄웁니다.
+- 앱은 새 터미널 창 하나에 zellij 칸을 8개까지 열고, 칸마다 3초 간격으로 띄웁니다.
 - 모델에서 Codex 를 고르면 `$start` 로 띄웁니다.
 
 Worker 가 하는 일:
@@ -313,7 +327,7 @@ Worker 가 하는 일:
 | 곳 | 보이는 것 · 하는 일 |
 |---|---|
 | 왼쪽 — 세션 카드 | 떠 있는 Claude Code · Codex 세션마다 캐릭터 카드 한 장. 띄운 폴더별로 묶는다. 캐릭터는 일하는 중이면 통통 튀고, 쉬는 중이면 눈을 감고 존다 |
-| 카드 내용 | 이름 · 상태 · 대화 제목 · 폴더 · 지금 하는 일(몇 초째) · 마지막 명령(몇 분 전) · 맡은 일 · /check 결과. zellij 칸에서 도는 세션은 카드를 누르면 그 터미널 창을 앞으로 가져온다 |
+| 카드 내용 | 이름 · 상태 · 대화 제목 · 폴더 · 지금 하는 일(몇 초째) · 마지막 명령(몇 분 전) · 맡은 일 · /check 결과. zellij 칸에서 도는 세션은 카드를 누르면 해당 칸을 선택합니다. Ubuntu에서는 Alt+Tab으로 창을 전환하세요. |
 | 머리 줄 | 전체 · 일하는 중 · 쉬는 중 · 확인 필요 필터, 검수 대기, **에러 재개**(네트워크 · 서버 오류로 멈춘 세션에 "계속 진행해" 를 입력), **모두 종료** · **쉬는 세션 종료**(확인 필요 · 에러로 멈춤은 남긴다), **터미널**(앱 아래 셸), 알림, 설정 |
 | 폴더 줄 | 그 폴더의 **이 폴더 모두 종료** · **쉬는 세션 종료**(확인 필요 · 에러로 멈춤은 남긴다) |
 | 오른쪽 — harness 흐름 | 설정한 저장소마다 최근 3일의 차수. 검수가 끝난 차수는 오늘 것만 보인다. `>` 로 접는다 |
@@ -322,7 +336,9 @@ Worker 가 하는 일:
 
 세션 카드에는 모델, effort, 사용한 컨텍스트(`ctx`)가 표시됩니다. 세션 목록 아래의 **7일 잔여 한도**는 Claude와 Codex별로 한 번씩 표시됩니다. 잔여량이 50% 이하이면 주황색, 20% 이하이면 빨간색으로 바뀝니다. 각 CLI의 설치 여부와 연결 상태도 이곳에서 확인할 수 있습니다.
 
-Claude의 `ctx`는 기본적으로 최근 요청의 입력 토큰 수입니다. 터미널과 같은 백분율과 최신 주간 한도를 받으려면 [Claude 상태줄 스크립트](hooks/claude-status.mjs)를 저장하고 Claude 설정의 `statusLine.command`를 `node "스크립트의 절대 경로"`로 지정하세요(`statusLine.type`은 `command`입니다). 기존 상태줄을 사용하시면 기존 명령 앞에 `node "스크립트의 절대 경로" --pipe | `를 붙이세요. Windows에서도 Node.js와 스크립트 경로를 같은 방식으로 지정할 수 있습니다. Codex는 세션 기록에서 자동으로 읽습니다.
+Claude의 `ctx`는 기본적으로 최근 요청의 입력 토큰 수입니다. 터미널과 같은 백분율과 최신 주간 한도를 받으려면 [Claude 상태줄 스크립트](hooks/claude-status.mjs)를 저장하고 Claude 설정의 `statusLine.command`를 `node "스크립트의 절대 경로"`로 지정하세요(`statusLine.type`은 `command`입니다). 기존 상태줄을 사용하시면 기존 명령 앞에 `node "스크립트의 절대 경로" --pipe | `를 붙이세요. Ubuntu와 Windows에서도 Node.js와 스크립트 경로를 같은 방식으로 지정할 수 있습니다. Codex는 세션 기록에서 자동으로 읽습니다.
+
+Claude가 같은 모델로 다음 요청을 처리하는 동안에는 직전 컨텍스트 측정값을 표시합니다. 주간 한도는 초기화 시각이 지나지 않은 기록 중 가장 최근 값을 사용합니다.
 
 카드 상태는 네 가지입니다.
 
@@ -335,27 +351,31 @@ Claude의 `ctx`는 기본적으로 최근 요청의 입력 토큰 수입니다. 
 
 Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 멈춤」 · 백그라운드 작업 대기를 알아보지 못해 쉬는 중으로 보입니다.
 
-알림을 켜 두면 Worker 종료 · 확인 필요 · /check 결과 · 검수 차례를 macOS 알림으로 알려 줍니다. 알림은 앱 창이 떠 있을 때만 옵니다 — 창을 닫으면 앱이 Dock 에 남아 있어도 알림이 멈춥니다. Dock 아이콘에는 사람이 볼 일(확인 필요 세션 + 검수할 차수)의 수가 뜹니다(창을 닫아도 뜬다).
+알림을 켜면 앱 창이 열려 있는 동안 Worker 종료, 확인 요청, /check 결과, 검수 차례를 시스템 알림으로 받습니다. macOS에서는 창을 닫아도 Dock 아이콘에 확인이 필요한 세션과 검수할 차수의 합계가 표시됩니다.
 
 ---
 
 ## 설정 파일
 
-`~/Library/Application Support/AgentKing/config.json`(Windows: `%APPDATA%\AgentKing\config.json`) — 오른쪽 위 톱니로 열고, 고치면 2초 안에 반영됩니다. 설치 때 Claude Code 가 채워 둡니다.
+오른쪽 위 톱니바퀴로 설정 파일을 열 수 있습니다. 변경 사항은 2초 안에 반영됩니다. 아래 예시는 Ubuntu 기준입니다.
+
+- macOS · `~/Library/Application Support/AgentKing/config.json`
+- Windows · `%APPDATA%\AgentKing\config.json`
+- Ubuntu · `~/.config/AgentKing/config.json` (`XDG_CONFIG_HOME`을 설정했다면 그 아래의 `AgentKing/config.json`을 사용합니다.)
 
 ```json
 {
   "projects": [
-    { "name": "MyApp", "dir": "/Users/me/Desktop/MyApp", "harness": "docs/harness" }
+    { "name": "MyApp", "dir": "/home/me/MyApp", "harness": "docs/harness" }
   ],
   "models": [
     { "cli": "claude", "id": "claude-opus-5-5", "label": "Claude · Opus 5.5" },
     { "cli": "codex", "id": "gpt-6.2-sol", "label": "Codex · GPT-6.2 Sol" }
   ],
   "programs": {
-    "claude": "/Users/me/.local/bin/claude",
-    "codex": "/opt/homebrew/bin/codex",
-    "zellij": "/opt/homebrew/bin/zellij"
+    "claude": "claude",
+    "codex": "codex",
+    "zellij": "zellij"
   },
   "codexFlags": "-c model_reasoning_effort=high",
   "staggerSeconds": 3,
@@ -370,7 +390,7 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 | `programs` | claude · codex · zellij 실행 파일 경로 |
 | `codexFlags` | codex 에 붙이는 인자 |
 | `staggerSeconds` | Worker 사이 기동 간격(초) |
-| `language` | 앱 화면 언어 — `auto` 는 macOS 언어를 따른다(macOS 첫 언어가 한국어면 한국어, 아니면 영어). `ko` · `en` 은 macOS 언어와 상관없이 고정한다. macOS 는 영어로 쓰고 앱은 한국어로 보려면 `"ko"` |
+| `language` | `auto`는 시스템 언어에 따라 한국어나 영어로 표시합니다. `ko` 또는 `en`으로 지정할 수도 있습니다. |
 
 빠진 칸은 기본값으로 채웁니다. 파일이 틀리면 기본값을 쓰고 화면 위에 까닭을 띄웁니다.
 
@@ -379,7 +399,7 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 ## 자주 묻는 것
 
 - **앱 없이도 되나요?** 됩니다. 스킬만으로 같은 흐름입니다. 앱은 띄우기와 감시를 대신합니다.
-- **Worker 가 질문하고 멈춰 있어요.** 머리 줄 **확인 필요** 필터로 찾습니다. 앱이 띄운(zellij 칸) 세션은 카드를 누르면 그 창이 앞으로 오고, 그 밖의 세션은 띄운 터미널로 직접 갑니다. 거기서 답합니다.
+- **Worker 가 질문하고 멈춰 있어요.** 머리 줄 **확인 필요** 필터로 찾습니다. 앱이 띄운(zellij 칸) 세션은 카드를 눌러 칸을 선택하고(Ubuntu에서는 Alt+Tab으로 창을 전환하세요), 그 밖의 세션은 띄운 터미널로 직접 갑니다. 거기서 답합니다.
 - **Worker 를 중간에 끝내고 싶어요.** 그 세션에 끝내라고 말하면 그 시점까지 기록하고 멈춥니다. 앱의 세션 종료는 프로세스를 끝내므로 종료보고가 남지 않습니다.
 - **두 Worker 가 같은 파일을 고쳐야 해요.** 분배가 피하지 못하면 두 harness 의 「같이 도는 Agent」에 겹친 곳과 먼저 고칠 쪽을 적습니다.
 - **여럿이 한 저장소를 써요.** 사람마다 TODO 구역 `## {이름}` 과 harness 폴더 `docs/harness/{이름}/` 를 나눕니다. 설치 때 "여럿이 쓴다" 고 말하면 Claude Code 가 그렇게 준비합니다([docs/install-ko.md](docs/install-ko.md) 4-5).
@@ -389,7 +409,7 @@ Codex 세션은 대화 제목이 없고(이름은 `codex-{pid}`), 「에러로 �
 
 ## 업데이트 · 지우기
 
-- **앱 업데이트**: [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 새 DMG 를 받아 Applications 의 AgentKing 을 바꿉니다. Windows 는 새 설치 파일을 그대로 실행해 덮어씁니다. 설정 파일은 그대로 남습니다.
+- **앱 업데이트**: [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 새 DMG 를 받아 Applications 의 AgentKing 을 바꿉니다. Ubuntu는 새 .deb를 apt로 설치하고, Windows는 새 설치 파일을 실행합니다. 설정 파일은 그대로 남습니다.
 - **스킬 업데이트**: Claude Code 에 "~/agent_king 을 git pull 하고 docs/install-ko.md 「업데이트」대로 해줘".
 - **지우기**: Claude Code 에 "~/agent_king/docs/install-ko.md 「지우기」대로 해줘". 프로젝트의 TODO · harness 기록은 지울지 묻습니다.
 
@@ -402,6 +422,14 @@ npm install
 npm run install:app   # 빌드 후 /Applications/AgentKing.app 으로 설치
 npm run dmg           # 배포용 dist/AgentKing-{버전}-arm64.dmg
 npm run dist:win      # Windows 설치 파일 dist/AgentKing-{버전}-win-x64.exe (Mac 에서도 만들 수 있다)
+```
+
+Ubuntu amd64에서 Node.js 24와 npm 11로 빌드하려면 다음 명령을 실행하세요.
+
+```bash
+sudo apt install build-essential python3
+npm ci
+npm run dist:linux    # dist/AgentKing-1.6.0-linux-amd64.deb
 ```
 
 - npm 이 설치 스크립트를 막는 버전이면 Electron 본체를 받지 못합니다. `node_modules/electron/dist` 가 없으면 `node node_modules/electron/install.js` 를 돌립니다.

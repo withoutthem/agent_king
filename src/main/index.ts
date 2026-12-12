@@ -61,7 +61,7 @@ function createWindow(): void {
  */
 function applyBranding(): void {
   // 앱 이름 메뉴(appMenu)는 macOS 전용 — Windows 에서는 뺀다
-  const appMenu: MenuItemConstructorOptions[] = process.platform === 'win32' ? [] : [{ role: 'appMenu' }];
+  const appMenu: MenuItemConstructorOptions[] = process.platform === 'darwin' ? [{ role: 'appMenu' }] : [];
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([...appMenu, { role: 'fileMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' }]),
   );

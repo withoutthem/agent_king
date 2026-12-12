@@ -42,7 +42,7 @@ const isCodexCli = (running: ProcessInfo | undefined): boolean => {
   // 확인 필요 W7: npm 설치본에서 node 가 띄우는 실제 실행 파일 이름이 codex.exe 인지
   if (process.platform === 'win32') return programName(running.args) === 'codex' && !/\s(app-server|exec-server|mcp-server)\b/.test(running.args);
   const program = running.args.split(' ')[0];
-  return basename(program) === 'codex' && !program.includes('.app/') && !/\s(app-server|exec-server|mcp-server)\b/.test(running.args);
+  return (running.command === 'codex' || basename(program) === 'codex') && !program.includes('.app/') && !/\s(app-server|exec-server|mcp-server)\b/.test(running.args);
 };
 
 /** 명령줄의 작업 폴더 인자 `-C X` · `--cd X` · `--cd=X`. X 는 큰따옴표 · 작은따옴표로 감쌀 수 있다 */
@@ -147,7 +147,7 @@ function readUsage(entry: Json, followed: Followed): void {
     if (period?.window_minutes !== WEEK_MINUTES) continue;
     const reset = num(period.resets_at);
     const sample = weeklyLimit(period.used_percent, time(entry.timestamp), reset === null ? null : reset * 1000);
-    if (sample) followed.weekly = sample;
+    if (sample) followed.weekly = latestWeekly([followed.weekly, sample]);
   }
 }
 
@@ -235,7 +235,7 @@ export class CodexWatcher {
       return [];
     }
 
-    const openFiles = await listOpenFiles(clis.map((running) => running.pid));
+    const openFiles = await listOpenFiles(clis);
     const cwdOf = (pid: number): string | null => openFiles.get(pid)?.cwd ?? null;
     const rollouts = this.matchRollouts(clis, openFiles, cwdOf);
     if (process.platform === 'win32') this.fillCwdWindows(clis, rollouts, openFiles);
@@ -279,7 +279,7 @@ export class CodexWatcher {
   /** 프로세스마다 대화 기록 경로. 아직 기록이 없으면(첫 명령 전) 빠진다 */
   private matchRollouts(
     clis: ProcessInfo[],
-    openFiles: Map<number, { files: string[] }>,
+    openFiles: Map<number, OpenFiles>,
     cwdOf: (pid: number) => string | null,
   ): Map<number, string> {
     if (process.platform === 'win32') return this.matchRolloutsWindows(clis);
@@ -304,6 +304,16 @@ export class CodexWatcher {
       let owner: ProcessInfo | null = null;
       for (const running of unmatched) {
         if (cwdOf(running.pid) !== meta.cwd || running.startedAt > meta.createdAt + START_SLACK_MS) continue;
+        const prompt = openFiles.get(running.pid)?.workerPrompt;
+        if (prompt) {
+          // 같은 폴더에서 동시에 뜬 Worker도 첫 명령의 Agent와 차수로 구별합니다.
+          const ref = this.follow(meta.path)?.conversation.harness;
+          if (ref && prompt === `$start ${ref.agent} ${ref.folder}`) {
+            owner = running;
+            break;
+          }
+          continue;
+        }
         if (!owner || running.startedAt > owner.startedAt) owner = running;
       }
       if (owner && !matched.has(owner.pid)) matched.set(owner.pid, meta.path);

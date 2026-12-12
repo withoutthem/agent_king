@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { basename, win32 } from 'node:path';
 import { promisify } from 'node:util';
 import { t } from 'i18next';
@@ -59,6 +60,17 @@ export function zellijSessionOf(pid: number, processes: Map<number, ProcessInfo>
     const server = parent && SERVER.exec(parent.args);
     if (server) {
       const socketName = win32.basename(server[1]);
+      if (process.platform === 'linux') {
+        // zellij 0.46은 소켓 이름을 해시로 만듭니다. 칸의 셸에는 실제 세션 이름이 있습니다.
+        try {
+          const env = readFileSync(`/proc/${current.pid}/environ`, 'utf8').split('\0');
+          const name = env.find((value) => value.startsWith('ZELLIJ_SESSION_NAME='))?.slice('ZELLIJ_SESSION_NAME='.length);
+          if (name) return name;
+        } catch {
+          // 칸이 이미 닫혔거나 셸을 거치지 않고 실행된 프로세스가 접근을 제한합니다.
+        }
+        if (/^[0-9a-f]{12}$/.test(socketName)) return null;
+      }
       return process.platform === 'win32' ? windowsSessionName(parent, socketName, processes) : socketName;
     }
     current = parent;
@@ -70,6 +82,7 @@ interface Pane {
   id: number;
   /** 칸을 띄운 명령. 기본 셸 칸이면 빈 글 */
   command: string;
+  focused: boolean;
 }
 
 /** zellij 세션의 터미널 칸(플러그인 · 끝난 칸은 뺀다) */
@@ -79,7 +92,7 @@ const listPanes = async (zellij: string, session: string): Promise<Pane[]> => {
     const pane = obj(value);
     const id = num(pane?.id);
     if (!pane || id === null || pane.is_plugin !== false || pane.exited === true) return [];
-    return [{ id, command: str(pane.terminal_command) ?? '' }];
+    return [{ id, command: str(pane.terminal_command) ?? '', focused: pane.is_focused === true }];
   });
 };
 
@@ -169,6 +182,12 @@ export async function focusSession(session: AgentSession, zellij: string): Promi
   if (!session.zellij) return fail(t('main.focusOutside', { name: session.name }));
   if (process.platform === 'win32') return focusSessionWindows(session, session.zellij, zellij);
   try {
+    if (process.platform === 'linux') {
+      const pane = findPane(await listPanes(zellij, session.zellij), session);
+      if (!pane) return fail(t('main.checkNoPane', { name: session.name, zellij: session.zellij }));
+      if (!pane.focused) await runZellij(zellij, ['-s', session.zellij, 'action', 'focus-pane-id', `terminal_${pane.id}`]);
+      return { ok: true, message: t('main.focusedLinuxPane', { zellij: session.zellij }) };
+    }
     const app = terminalAppOf(session.zellij, await listProcesses());
     if (app === null) return fail(t('main.focusNoWindow', { name: session.name, zellij: session.zellij }));
 

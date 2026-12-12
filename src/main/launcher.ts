@@ -1,11 +1,12 @@
-import { execFile } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFile, spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { t } from 'i18next';
 import type { LaunchRequest, LaunchResult, ModelChoice, Snapshot } from '../shared/types';
 import type { Config } from './config';
+import { executablePath } from './cliInstalled';
 
 /*
  * Ghostty 새 창에서 zellij 레이아웃으로 에이전트를 띄운다.
@@ -18,6 +19,7 @@ import type { Config } from './config';
 const run = promisify(execFile);
 
 const LAYOUT_DIR = join(tmpdir(), 'agentking');
+let linuxLayoutDir: string | undefined;
 const PANES_PER_WINDOW = 8;
 
 const AGENT_NAME = /^[A-Za-z0-9_]+Agent$/;
@@ -68,7 +70,8 @@ const agentCommand = (config: Config, model: ModelChoice, prompt: string, cwd: s
   if (process.platform === 'win32') return agentCommandWindows(config, model, prompt, cwd);
   if (model.cli === 'codex') {
     const codexPrompt = prompt.replace(/^\//, '$');
-    return [shellQuote(config.programs.codex), '-m', shellQuote(model.id), config.codexFlags, shellQuote(codexPrompt)].filter(Boolean).join(' ');
+    const dir = process.platform === 'linux' ? ['-C', shellQuote(cwd)] : [];
+    return [shellQuote(config.programs.codex), ...dir, '-m', shellQuote(model.id), config.codexFlags, shellQuote(codexPrompt)].filter(Boolean).join(' ');
   }
   return [shellQuote(config.programs.claude), '--model', shellQuote(model.id), shellQuote(prompt)].join(' ');
 };
@@ -85,9 +88,10 @@ export const paneKdlWindows = (pane: Pane, cwd: string): string => {
 
 const paneKdl = (pane: Pane, cwd: string): string => {
   if (process.platform === 'win32') return paneKdlWindows(pane, cwd);
-  const shell = `sleep ${pane.delay}; ${pane.command}; exec zsh`;
+  const program = process.platform === 'linux' ? '/bin/bash' : '/bin/zsh';
+  const shell = `sleep ${pane.delay}; ${pane.command}; exec ${program}`;
   return [
-    `            pane command="/bin/zsh" name=${kdlString(pane.name)} cwd=${kdlString(cwd)} {`,
+    `            pane command=${kdlString(program)} name=${kdlString(pane.name)} cwd=${kdlString(cwd)} {`,
     `                args "-lic" ${kdlString(shell)}`,
     '            }',
   ].join('\n');
@@ -139,13 +143,38 @@ const openWindowsTerminals = async (config: Config, cwd: string, windows: { sess
   return windows.length;
 };
 
+/** Ptyxis는 창을 닫을 때까지 실행될 수 있어 zellij 세션이 준비되는 시점에 반환합니다. */
+async function openLinuxTerminal(zellij: string, cwd: string, session: string, layout: string): Promise<void> {
+  const ptyxis = executablePath('ptyxis');
+  const terminal = ptyxis ?? executablePath('gnome-terminal');
+  if (!terminal) throw new Error(t('main.linuxTerminalMissing'));
+  const child = spawn(terminal, [
+    ptyxis ? '--new-window' : '--window', `--working-directory=${cwd}`, '--', zellij, '-s', session, '-n', layout,
+  ], { detached: true, stdio: 'ignore' });
+  await new Promise<void>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('spawn', resolve);
+  });
+  child.unref();
+  const until = Date.now() + 10_000;
+  while (Date.now() < until && !child.exitCode && !child.signalCode) {
+    const list = await run(zellij, ['list-sessions', '--short', '--no-formatting'], { timeout: 1500 }).catch(() => null);
+    if (list?.stdout.split(/\r?\n/).includes(session)) return;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(t('main.linuxSessionFailed', { session }));
+}
+
 /**
  * pane 들을 8칸씩 나눠 창마다 레이아웃을 쓰고 Ghostty 창을 연다. 연 창 수를 돌려준다.
  * 세션 이름은 짧아야 한다 — macOS 는 zellij 소켓 경로(소켓 폴더 + 세션 이름)를 104바이트 미만으로 막는다.
  * 이 Mac 은 소켓 폴더가 79자라 이름은 24자까지다. 예: ak-start-1209132524-1 (21자)
  */
 const openPanes = async (config: Config, cwd: string, panes: Pane[], label: string): Promise<number> => {
-  mkdirSync(LAYOUT_DIR, { recursive: true });
+  const layoutDir = process.platform === 'linux'
+    ? (linuxLayoutDir ??= mkdtempSync(join(tmpdir(), 'agentking-')))
+    : LAYOUT_DIR;
+  mkdirSync(layoutDir, { recursive: true });
   const stamp = timestamp();
   const windows: { session: string; layout: string }[] = [];
 
@@ -153,7 +182,7 @@ const openPanes = async (config: Config, cwd: string, panes: Pane[], label: stri
   for (let first = 0; first < panes.length; first += PANES_PER_WINDOW) {
     windowCount += 1;
     const session = `ak-${label}-${stamp}-${windowCount}`;
-    const layout = join(LAYOUT_DIR, `${session}.kdl`);
+    const layout = join(layoutDir, `${session}.kdl`);
     writeFileSync(layout, layoutKdl(panes.slice(first, first + PANES_PER_WINDOW), cwd));
     windows.push({ session, layout });
   }
@@ -161,6 +190,10 @@ const openPanes = async (config: Config, cwd: string, panes: Pane[], label: stri
   // 빈칸 검사는 Ghostty --command 때문이라 Windows 에서는 하지 않는다 — 확인 필요 W1
   if (process.platform === 'win32') return openWindowsTerminals(config, cwd, windows);
   for (const { session, layout } of windows) {
+    if (process.platform === 'linux') {
+      await openLinuxTerminal(config.programs.zellij, cwd, session, layout);
+      continue;
+    }
     // --command 는 Ghostty 가 셸로 돌린다 — 경로에 빈칸이 없어야 한다(임시 폴더 · zellij 경로)
     if (/\s/.test(layout) || /\s/.test(config.programs.zellij)) throw new Error(t('main.pathHasSpace'));
     await run('/usr/bin/open', ['-na', 'Ghostty.app', '--args', `--working-directory=${cwd}`, `--command=${config.programs.zellij} -s ${session} -n ${layout}`]);
@@ -192,6 +225,11 @@ export async function launch(request: LaunchRequest, config: Config, snapshot: S
   if (!model) return fail(t('main.modelNotFound', { id: request.model }));
 
   try {
+    if (process.platform === 'linux') {
+      for (const name of [model.cli, 'zellij'] as const) {
+        if (!executablePath(config.programs[name])) throw new Error(t('main.linuxProgramMissing', { program: config.programs[name] }));
+      }
+    }
     if (request.kind === 'distribute') {
       // Worker 수 자리는 숫자가 아니어도 된다(예: 추천하는 Agent수)
       const count = request.count.replace(/\s+/g, ' ').trim().slice(0, MAX_INTENT);

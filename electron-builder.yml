@@ -17,7 +17,7 @@ files:
 asarUnpack:
   - node_modules/node-pty/**
 
-# node-pty 1.1 은 미리 빌드한 N-API 바이너리(prebuilds/)를 쓴다 — 다시 컴파일하지 않는다.
+# node-pty는 macOS·Windows에서 prebuilds를 쓰고 Ubuntu에서는 npm ci가 Linux N-API 모듈을 빌드합니다.
 npmRebuild: false
 
 mac:
@@ -53,3 +53,15 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   artifactName: AgentKing-${version}-win-x64.${ext}
+
+linux:
+  syncDesktopName: true
+  target:
+    - target: deb
+      arch: x64
+  category: Development
+  icon: build/icon.png
+  artifactName: AgentKing-${version}-linux-amd64.${ext}
+
+deb:
+  maintainer: AgentKing <withoutthem@users.noreply.github.com>

@@ -13,8 +13,8 @@ export function weeklyLimit(used: unknown, observedAt: number | null, resetsAt: 
 export function latestWeekly(samples: Iterable<WeeklyLimit | null>, now = Date.now()): WeeklyLimit | null {
   let latest: WeeklyLimit | null = null;
   for (const sample of samples) {
-    if (sample && (!latest || sample.observedAt > latest.observedAt)) latest = sample;
+    if (!sample || (sample.resetsAt ?? sample.observedAt + 7 * 86_400_000) <= now) continue;
+    if (!latest || sample.observedAt > latest.observedAt) latest = sample;
   }
-  if (!latest || (latest.resetsAt ?? latest.observedAt + 7 * 86_400_000) <= now) return null;
   return latest;
 }

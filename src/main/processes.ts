@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
@@ -28,6 +29,8 @@ export interface ProcessInfo {
    *  Windows 는 생성 시각 FILETIME(1601-01-01 UTC 부터 100ns) 10진 글(예: "134415457242013700") — 역시 procStart 와 같은 꼴 */
   lstart: string;
   startedAt: number;
+  /** Linux 커널의 프로그램 이름입니다. 실행 경로에 공백이 있어도 온전히 읽을 수 있습니다. */
+  command?: string;
   /** 명령 줄 전체 */
   args: string;
 }
@@ -35,7 +38,7 @@ export interface ProcessInfo {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // 1234 1 S+ Tue Dec  8 07:42:15 2026 /path/to/cmd --flag
-const PS_LINE = /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(\w{3} (\w{3})\s+(\d+) (\d\d):(\d\d):(\d\d) (\d{4}))\s+(.*)$/;
+const PS_LINE = /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(?:(.*?)\s+)?(\w{3} (\w{3})\s+(\d+) (\d\d):(\d\d):(\d\d) (\d{4}))\s+(.*)$/;
 
 /*
  * 끝나는 중(stat 에 E)이거나 좀비(Z)인 프로세스는 없는 것으로 본다.
@@ -48,18 +51,21 @@ const DYING = /[EZ]/;
 export async function listProcesses(): Promise<Map<number, ProcessInfo>> {
   if (process.platform === 'win32') return listProcessesWindows();
   // TZ=UTC: Claude 세션 파일의 procStart 가 UTC 로 적혀 있어 같은 꼴로 받는다. -ww: 명령 줄을 자르지 않는다
-  const { stdout } = await run('/bin/ps', ['-axww', '-o', 'pid=,ppid=,stat=,lstart=,args='], {
-    env: { ...process.env, TZ: 'UTC', LC_ALL: 'C' },
+  const linux = process.platform === 'linux';
+  const selection = linux ? ['-u', String(process.getuid!()), '-ww'] : ['-axww'];
+  const fields = linux ? 'pid=,ppid=,stat=,comm=,lstart=,args=' : 'pid=,ppid=,stat=,lstart=,args=';
+  const { stdout } = await run('/bin/ps', [...selection, '-o', fields], {
+    env: { ...process.env, TZ: 'UTC', LC_ALL: linux ? 'C.UTF-8' : 'C' },
     maxBuffer: 32 * 1024 * 1024,
   });
   const processes = new Map<number, ProcessInfo>();
   for (const line of stdout.split('\n')) {
     const match = PS_LINE.exec(line);
     if (!match) continue;
-    const [, pid, ppid, stat, lstart, month, day, hour, minute, second, year, args] = match;
+    const [, pid, ppid, stat, command, lstart, month, day, hour, minute, second, year, args] = match;
     if (DYING.test(stat)) continue;
     const startedAt = Date.UTC(Number(year), MONTHS.indexOf(month), Number(day), Number(hour), Number(minute), Number(second));
-    processes.set(Number(pid), { pid: Number(pid), ppid: Number(ppid), lstart, startedAt, args });
+    processes.set(Number(pid), { pid: Number(pid), ppid: Number(ppid), command, lstart, startedAt, args });
   }
   return processes;
 }
@@ -127,12 +133,39 @@ export function parseWindowsProcesses(json: string): Map<number, ProcessInfo> {
 export interface OpenFiles {
   cwd: string | null;
   files: string[];
+  /** AgentKing가 Linux에서 Codex에 하나의 인자로 전달한 Worker 시작 명령입니다. */
+  workerPrompt?: string;
+}
+
+/** Codex가 자기 cwd와 fd 읽기를 제한하면 실행 인자와 부모 셸의 작업 폴더로 복원합니다. */
+async function linuxOpenFiles({ pid, ppid }: ProcessInfo): Promise<OpenFiles> {
+  const proc = `/proc/${pid}`;
+  const argv = await readFile(`${proc}/cmdline`, 'utf8').catch(() => '');
+  if (!argv) return { cwd: null, files: [] };
+  const args = argv.split('\0').filter(Boolean);
+  const prompt = args.at(-1);
+  const option = args.findIndex((arg) => arg === '-C' || arg === '--cd' || arg.startsWith('--cd='));
+  const cd = option < 0 ? null : args[option].startsWith('--cd=') ? args[option].slice(5) : args[option + 1];
+  const cwd = await readlink(`${proc}/cwd`).catch(() => null);
+  let project = cwd;
+  if (cd && path.isAbsolute(cd)) project = cd;
+  else if (!cwd || cd) {
+    const parent = await readlink(`/proc/${ppid}/cwd`).catch(() => null);
+    if (parent) project = path.resolve(parent, cd || '.');
+  }
+  const fds = await readdir(`${proc}/fd`).catch(() => []);
+  const files = await Promise.all(fds.map((fd) => readlink(`${proc}/fd/${fd}`).catch(() => '')));
+  return { cwd: project, files: files.filter(Boolean), workerPrompt: prompt?.startsWith('$start ') ? prompt : undefined };
 }
 
 /** 프로세스마다 작업 폴더와 열어 둔 파일. 한 번의 lsof 로 읽는다 */
-export async function listOpenFiles(pids: number[]): Promise<Map<number, OpenFiles>> {
+export async function listOpenFiles(processes: ProcessInfo[]): Promise<Map<number, OpenFiles>> {
   // Windows 는 lsof 대체가 없다 — 빈 결과를 받는 쪽(docs/windows-설계.md §3-3)이 따로 짝짓는다
   if (process.platform === 'win32') return new Map();
+  if (process.platform === 'linux') {
+    return new Map(await Promise.all(processes.map(async (proc) => [proc.pid, await linuxOpenFiles(proc)] as const)));
+  }
+  const pids = processes.map((proc) => proc.pid);
   const result = new Map<number, OpenFiles>();
   if (pids.length === 0) return result;
 

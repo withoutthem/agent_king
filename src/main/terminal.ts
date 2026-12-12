@@ -51,12 +51,13 @@ export function openTerminal(screen: WebContents, cols: number, rows: number): s
 
   ensureSpawnHelper();
   const size = validSize(cols, rows) ? { cols, rows } : { cols: 80, rows: 24 };
-  const current = process.platform === 'win32' ? spawnWindowsShell(size, cwd) : spawn(process.env.SHELL || '/bin/zsh', ['-l'], {
+  const loginShell = process.env.SHELL || (process.platform === 'linux' ? '/bin/bash' : '/bin/zsh');
+  const current = process.platform === 'win32' ? spawnWindowsShell(size, cwd) : spawn(loginShell, ['-l'], {
     name: 'xterm-256color',
     ...size,
     cwd,
     // Finder 에서 켜면 LANG 이 없어 한글이 깨진다 — 없을 때만 채운다
-    env: { ...process.env, COLORTERM: 'truecolor', LANG: process.env.LANG ?? 'ko_KR.UTF-8' },
+    env: { ...process.env, COLORTERM: 'truecolor', LANG: process.env.LANG || (process.platform === 'linux' ? 'C.UTF-8' : 'ko_KR.UTF-8') },
   });
 
   current.onData((data) => {

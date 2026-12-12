@@ -6,11 +6,12 @@
 
 **Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
-[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-arm64.dmg)
-[![Download — Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-win-x64.exe)
+[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.0/AgentKing-1.6.0-arm64.dmg)
+[![Download — Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.0/AgentKing-1.6.0-win-x64.exe)
+[![Download — Ubuntu Desktop amd64](https://img.shields.io/badge/Download-Ubuntu%20Desktop%20amd64-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.0/AgentKing-1.6.0-linux-amd64.deb)
 
 [![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
-[![macOS Apple Silicon · Windows x64](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64-555)](#install)
+[![macOS Apple Silicon · Ubuntu Desktop amd64 · Windows x64](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%C2%B7%20Ubuntu%20Desktop%20amd64%20%C2%B7%20Windows%20x64-555)](#install)
 [![License — free for personal use](https://img.shields.io/badge/license-free%20for%20personal%20use-8957e5)](#license)
 
 **English** · [한국어](README-ko.md)
@@ -41,9 +42,11 @@ A development flow where you only write a TODO: several Claude Code · Codex Wor
 This repository contains the **4 skills** that make up the flow, and **AgentKing**, a desktop app that launches and monitors the whole flow from one screen.
 
 > [!NOTE]
-> **macOS (Apple Silicon) is the main platform.** On macOS the app launches and monitors sessions with Ghostty · zellij · macOS automation. Linux is not supported.
+> **macOS (Apple Silicon) is the main platform.** On macOS the app launches and monitors sessions with Ghostty · zellij · macOS automation.
 
 > **Windows 10/11 x64 is supported.** Worker sessions open in Windows Terminal with zellij 0.44.0 or later. [Windows installation](#1-w-install-the-app--windows)
+
+> **Ubuntu Desktop amd64** supports the default GNOME desktop on 24.04 and 26.04 LTS. [Ubuntu installation](#1-u-install-on-ubuntu-desktop)
 
 If AgentKing saves you time, a ⭐ **Star** at the top right of this page helps other developers find it. Thank you!
 
@@ -77,7 +80,7 @@ flowchart LR
 
 ![AgentKing in use (project names · paths · conversation text hidden) — 5 Workers implementing one round in parallel alongside other sessions. Left: running sessions, right: harness flow](docs/images/app-live.png)
 
-Press **Run Workers** once in the app and it launches all Workers at once in zellij panes inside a Ghostty window. Each pane runs one Claude Code Worker that implements and checks its own harness. One window holds up to 8 panes; beyond that a new window opens.
+Press **Run Workers** once in the app and it launches all Workers at once in zellij panes inside a terminal window. Each pane runs one Claude Code Worker that implements and checks its own harness. One window holds up to 8 panes; beyond that a new window opens.
 
 ![Worker windows launched by the app (code blurred) — 8 panes in the left window, the 9th Worker in the right window](docs/images/workers-live.png)
 
@@ -109,11 +112,12 @@ Press **Run Workers** once in the app and it launches all Workers at once in zel
 
 | Name | Why | Install |
 |---|---|---|
-| macOS (Apple Silicon) | Required — or Windows 10/11 x64. No Linux | — |
+| Desktop OS | macOS (Apple Silicon), Ubuntu Desktop 24.04 or 26.04 LTS (GNOME, amd64), or Windows 10/11 x64 | — |
 | [Claude Code](https://claude.com/claude-code) | Runs the skills (required) | Official guide |
 | [Codex CLI](https://github.com/openai/codex) | To run Workers with Codex too (optional) | Official guide |
 | [Ghostty](https://ghostty.org) | macOS — the app opens sessions in new Ghostty windows | `brew install --cask ghostty` |
 | [Windows Terminal](https://aka.ms/terminal) | Windows — takes Ghostty's place | Built into Windows 11 · Microsoft Store on Windows 10 |
+| GNOME Terminal or Ptyxis | Ubuntu — opens graphical Worker windows | Included with the default Ubuntu Desktop installation |
 | [zellij](https://zellij.dev) | Splits one window into several panes to run Workers | macOS `brew install zellij` · Windows 0.44.0 or later from [zellij releases](https://github.com/zellij-org/zellij/releases) |
 
 The flow works with the skills alone, without the app. In that case, open terminals yourself and type `/distribute` · `/start` · `/check` · `/audit`.
@@ -141,6 +145,16 @@ The flow works with the skills alone, without the app. In that case, open termin
 3. Install [Windows Terminal](https://aka.ms/terminal) (built into Windows 11) and [zellij](https://github.com/zellij-org/zellij/releases) **0.44.0 or later**, and make sure `wt.exe` · `zellij` run from PowerShell.
 4. Sessions open in Windows Terminal, and zellij panes run PowerShell.
 5. The config file is `%APPDATA%\AgentKing\config.json`. If claude · codex · zellij are installed somewhere other than the defaults, fix `programs` there.
+
+### 1-U. Install on Ubuntu Desktop
+
+Use a **GNOME desktop session** on Ubuntu Desktop 24.04 or 26.04 LTS (amd64).
+
+1. Download the package with the **Ubuntu Desktop amd64** button above and open a terminal in the download folder.
+2. Run `sudo apt install ./AgentKing-1.6.0-linux-amd64.deb`.
+3. Open **AgentKing** from the applications menu. For Distribute, Run Workers and Audit, install zellij for Linux x86_64 and check `zellij --version`. We tested with 0.46.1. [zellij releases](https://github.com/zellij-org/zellij/releases)
+
+Workers open in GNOME Terminal on 24.04 and Ptyxis on 26.04. Clicking a Worker card selects its zellij pane. Use **Alt+Tab** to switch to the terminal window.
 
 ### 2. Install skills · prepare the project — let the AI do it
 
@@ -217,7 +231,7 @@ MyApp/
 
 | AgentKing | Without the app |
 |---|---|
-| In the harness flow on the right, press **Distribute** on the project row → number of Workers · intent (optional) · model → **Launch**. The distribute session runs in a new Ghostty window | In the repository folder, `claude` → `/distribute 3 focus on frontend` |
+| In the harness flow on the right, press **Distribute** on the project row → number of Workers · intent (optional) · model → **Launch**. The distribute session runs in a new terminal window | In the repository folder, `claude` → `/distribute 3 focus on frontend` |
 
 <img src="docs/images/distribute.png" alt="Distribute dialog — number of Workers, intent, model" width="480">
 
@@ -253,7 +267,7 @@ What one harness contains:
 |---|---|
 | **Run Workers N** on the round card — launches every Worker that is not finished and not running. ▶ on a **Not started** Worker row launches only that Worker | For each Worker, in the repository folder, `claude` → `/start SearchAgent docs/harness/261209-r1` |
 
-- The app opens up to 8 zellij panes in one new Ghostty window, starting one every 3 seconds.
+- The app opens up to 8 zellij panes in one new terminal window, starting one every 3 seconds.
 - If you choose Codex as the model, it launches with `$start`.
 
 What a Worker does:
@@ -313,7 +327,7 @@ For more work, write new TODO lines and repeat from step 3.
 | Area | What you see · what it does |
 |---|---|
 | Left — session cards | One character card per running Claude Code · Codex session, grouped by launch folder. The character bounces while working and dozes with closed eyes while idle |
-| Card contents | Name · status · conversation title · folder · current activity (for how many seconds) · last command (how many minutes ago) · assigned work · /check result. For sessions running in a zellij pane, clicking the card brings that terminal window to the front |
+| Card contents | Name · status · conversation title · folder · current activity (for how many seconds) · last command (how many minutes ago) · assigned work · /check result. For sessions running in a zellij pane, clicking the card selects the pane (on Ubuntu, switch windows with Alt+Tab) |
 | Header | Filters for All · Working · Idle · Needs you, Awaiting audit, **Resume errored** (types "Please continue" into sessions stopped by network · server errors), **Quit all** · **Quit idle** (keeps Needs you · Stopped (error)), **Terminal** (a shell below the app), notifications, settings |
 | Folder row | **Quit all in folder** · **Quit idle** for that folder (keeps Needs you · Stopped (error)) |
 | Right — harness flow | Rounds from the last 3 days for each configured repository. Of audited rounds, only today's are shown. Collapse with `>` |
@@ -322,7 +336,9 @@ For more work, write new TODO lines and repeat from step 3.
 
 Each session card shows the model, reasoning effort, and context used (`ctx`). The **7-day allowance remaining** panel below the sessions shows one bar per provider. The bar turns amber at 50% remaining and red at 20%. The panel also shows whether each CLI is installed and connected.
 
-Claude's `ctx` defaults to the input token count of the latest request. To use the terminal's context percentage and live weekly limit, save the [Claude status line script](hooks/claude-status.mjs) and set Claude's `statusLine.command` to `node "absolute path to the script"` with `statusLine.type` set to `command`. If you already have a status line, prepend `node "absolute path to the script" --pipe | ` to its command. This works with Node.js on macOS and Windows. Codex reads both values from the session log automatically.
+Claude's `ctx` defaults to the input token count of the latest request. To use the terminal's context percentage and live weekly limit, save the [Claude status line script](hooks/claude-status.mjs) and set Claude's `statusLine.command` to `node "absolute path to the script"` with `statusLine.type` set to `command`. If you already have a status line, prepend `node "absolute path to the script" --pipe | ` to its command. This works with Node.js on macOS, Ubuntu and Windows. Codex reads both values from the session log automatically.
+
+While Claude processes the next request with the same model, the card keeps the previous context reading. Weekly limits use the most recent reading whose reset time has yet to pass.
 
 Cards have four states.
 
@@ -335,27 +351,31 @@ Cards have four states.
 
 Codex sessions have no conversation title (named `codex-{pid}`), and "Stopped (error)" · waiting on background tasks are not detected for them, so they show as Idle.
 
-With notifications on, macOS notifications tell you about Worker completion · Needs you · /check results · audits ready to run. Notifications only arrive while the app window is open — closing the window stops them even if the app stays in the Dock. The Dock icon shows the number of things for a human to look at (Needs you sessions + rounds to audit), even with the window closed.
+When enabled, desktop notifications report Worker completion, requests for input, /check results and rounds ready for audit while the app window is open. On macOS, the Dock badge counts sessions needing input and rounds awaiting audit even after the window closes.
 
 ---
 
 ## Config file
 
-`~/Library/Application Support/AgentKing/config.json` (Windows: `%APPDATA%\AgentKing\config.json`) — open it with the gear at the top right; changes apply within 2 seconds. Claude Code fills it in during install.
+Open settings with the gear at the top right. Changes take effect within two seconds. The example below uses Ubuntu paths.
+
+- macOS · `~/Library/Application Support/AgentKing/config.json`
+- Windows · `%APPDATA%\AgentKing\config.json`
+- Ubuntu · `~/.config/AgentKing/config.json` (or `$XDG_CONFIG_HOME/AgentKing/config.json` when set)
 
 ```json
 {
   "projects": [
-    { "name": "MyApp", "dir": "/Users/me/Desktop/MyApp", "harness": "docs/harness" }
+    { "name": "MyApp", "dir": "/home/me/MyApp", "harness": "docs/harness" }
   ],
   "models": [
     { "cli": "claude", "id": "claude-opus-5-5", "label": "Claude · Opus 5.5" },
     { "cli": "codex", "id": "gpt-6.2-sol", "label": "Codex · GPT-6.2 Sol" }
   ],
   "programs": {
-    "claude": "/Users/me/.local/bin/claude",
-    "codex": "/opt/homebrew/bin/codex",
-    "zellij": "/opt/homebrew/bin/zellij"
+    "claude": "claude",
+    "codex": "codex",
+    "zellij": "zellij"
   },
   "codexFlags": "-c model_reasoning_effort=high",
   "staggerSeconds": 3,
@@ -370,7 +390,7 @@ With notifications on, macOS notifications tell you about Worker completion · N
 | `programs` | Paths to the claude · codex · zellij executables |
 | `codexFlags` | Arguments passed to codex |
 | `staggerSeconds` | Delay between Worker launches (seconds) |
-| `language` | App language — `auto` follows the macOS language (Korean if your first macOS language is Korean, otherwise English). `en` · `ko` fix it regardless of the macOS language |
+| `language` | `auto` follows the system language (Korean or English). Select `ko` or `en` to override it. |
 
 Missing fields are filled with defaults. If the file is invalid, the app uses defaults and shows the reason at the top of the screen.
 
@@ -379,7 +399,7 @@ Missing fields are filled with defaults. If the file is invalid, the app uses de
 ## FAQ
 
 - **Does it work without the app?** Yes. The skills alone give the same flow. The app takes care of launching and monitoring.
-- **A Worker asked a question and is waiting.** Find it with the **Needs you** filter in the header. For sessions the app launched (zellij panes), clicking the card brings that window to the front; for other sessions, go to the terminal you launched them from. Answer there.
+- **A Worker asked a question and is waiting.** Find it with the **Needs you** filter in the header. For sessions the app launched (zellij panes), clicking the card selects the pane (Alt+Tab to its window on Ubuntu); for other sessions, go to the terminal you launched them from. Answer there.
 - **I want to stop a Worker midway.** Tell that session to stop; it logs its progress up to that point and stops. Quitting a session from the app ends the process, so no final report is left.
 - **Two Workers need to change the same file.** If distribution cannot avoid it, it writes the overlapping places and which side changes first in the "Agents running alongside" section of both harnesses.
 - **Several people use one repository.** Give each person their own TODO section `## {name}` and harness folder `docs/harness/{name}/`. If you say "several people will use it" during install, Claude Code sets it up that way ([docs/install.md](docs/install.md) 4-5).
@@ -389,7 +409,7 @@ Missing fields are filled with defaults. If the file is invalid, the app uses de
 
 ## Update · uninstall
 
-- **Update the app**: download the new DMG from [Releases](https://github.com/withoutthem/agent_king/releases/latest) and replace AgentKing in Applications. On Windows, run the new installer over the old one. The config file stays as is.
+- **Update the app**: download the new DMG from [Releases](https://github.com/withoutthem/agent_king/releases/latest) and replace AgentKing in Applications. On Ubuntu, install the newer .deb with apt. On Windows, run the new installer over the old one. The config file stays as is.
 - **Update the skills**: tell Claude Code "git pull ~/agent_king and follow 'Update' in docs/install.md".
 - **Uninstall**: tell Claude Code "follow 'Uninstall' in ~/agent_king/docs/install.md". It asks whether to delete the project's TODO · harness records.
 
@@ -402,6 +422,14 @@ npm install
 npm run install:app   # build, then install to /Applications/AgentKing.app
 npm run dmg           # distributable dist/AgentKing-{version}-arm64.dmg
 npm run dist:win      # Windows installer dist/AgentKing-{version}-win-x64.exe (can be built on a Mac)
+```
+
+To build on Ubuntu amd64 with Node.js 24 and npm 11, run these commands.
+
+```bash
+sudo apt install build-essential python3
+npm ci
+npm run dist:linux    # dist/AgentKing-1.6.0-linux-amd64.deb
 ```
 
 - With npm versions that block install scripts, the Electron binary is not downloaded. If `node_modules/electron/dist` is missing, run `node node_modules/electron/install.js`.

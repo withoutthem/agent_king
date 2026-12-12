@@ -6,7 +6,7 @@
 > 사람은 흐름을 쓸 프로젝트 폴더에서 Claude Code 를 켜고 이렇게 말하면 됩니다.
 > "https://github.com/withoutthem/agent_king 을 ~/agent_king 에 clone 하고, 그 안의 docs/install-ko.md 대로 스킬을 설치하고 이 프로젝트를 준비해줘"
 >
-> AgentKing 앱은 사람이 DMG 로 따로 설치합니다(README-ko.md 「설치 › 1. 앱 설치」). 이 문서는 앱을 빌드하지 않습니다.
+> 데스크톱 앱은 README-ko.md의 운영체제별 설치 안내에 따라 별도로 설치합니다.
 
 설치하는 Claude Code 에게:
 
@@ -23,15 +23,16 @@
 
 | 이름 | 확인 | 없을 때 |
 |---|---|---|
-| OS | `uname -s` 가 `Darwin`(macOS)인지, 또는 `MINGW` · `MSYS` · `CYGWIN` 으로 시작하는지(Windows) | macOS 또는 Windows 10/11 x64에서는 계속 진행합니다. 그 밖(Linux 등)은 지원하지 않는다고 알리고 멈춘다 |
+| OS | `uname -s`를 확인합니다. Linux에서는 `/etc/os-release`, `uname -m`, `XDG_CURRENT_DESKTOP`, `WAYLAND_DISPLAY` 또는 `DISPLAY`도 확인합니다. | macOS, Windows 10/11 x64, Ubuntu Desktop 24.04·26.04 LTS amd64의 GNOME 그래픽 세션에서 진행합니다. 그 밖의 Linux 환경에서는 지원하는 데스크톱 구성을 안내합니다. |
 | claude | `command -v claude` | 필수. Claude Code 설치를 안내하고 멈춘다 |
-| AgentKing 앱 | macOS: `/Applications/AgentKing.app` 이 있는지 · Windows: `$LOCALAPPDATA/Programs/AgentKing/AgentKing.exe` 가 있는지 | 스킬은 앱 없이도 돈다. 마무리 보고에서 README-ko.md 「1. 앱 설치」(Windows 는 「1-W」)를 안내한다 |
-| zellij | `command -v zellij` | macOS: `brew install zellij` 를 제안한다. Windows: https://github.com/zellij-org/zellij/releases 에서 0.44.0 이상(앱의 띄우기 버튼에 필요) |
+| AgentKing 앱 | macOS는 `/Applications/AgentKing.app`, Windows는 `$LOCALAPPDATA/Programs/AgentKing/AgentKing.exe`, Ubuntu는 `dpkg-query -W agentking`으로 확인합니다. | 앱이 없으면 README-ko.md의 해당 운영체제 설치 절을 안내합니다. 스킬은 독립적으로 실행할 수 있습니다. |
+| zellij | `zellij --version` | macOS에서는 `brew install zellij`를 제안합니다. Ubuntu는 Linux x86_64용(검사 버전 0.46.1), Windows는 0.44.0 이상을 설치합니다. [zellij 릴리스](https://github.com/zellij-org/zellij/releases) |
+| 터미널(Ubuntu) | 24.04는 `command -v gnome-terminal`, 26.04는 `command -v ptyxis`로 확인합니다. | 없으면 해당 버전의 터미널을 apt로 설치하도록 안내합니다. |
 | Ghostty (macOS) | `/Applications/Ghostty.app` 이 있는지 | `brew install --cask ghostty` 를 제안한다(앱의 띄우기 버튼에 필요) |
 | Windows Terminal (Windows) | `command -v wt.exe` | Windows 11 은 기본 설치. Windows 10 은 Microsoft Store 에서 설치한다(앱의 띄우기 버튼에 필요) |
 | codex | `command -v codex` | 선택. 없으면 Codex 관련 단계를 건너뛴다 |
 
-zellij · Ghostty(Windows 는 Windows Terminal) 가 없고 사용자가 설치를 원하지 않으면, 앱의 띄우기 버튼(분배 · Worker 실행 · 검수)은 쓸 수 없고 감시 화면과 스킬은 쓸 수 있다고 알린다.
+zellij와 데스크톱 터미널은 앱의 실행 버튼에 필요합니다. 설치를 건너뛰어도 세션 감시와 스킬은 사용할 수 있습니다.
 
 ## 2. 스킬 · 에이전트 설치 (전역, 한 번)
 
@@ -63,25 +64,25 @@ Windows 에서는 `ln -s` 가 링크 대신 복사를 할 수 있다. 그때는 
 
 ## 3. AgentKing 설정 파일 (한 번)
 
-설정 파일은 `~/Library/Application Support/AgentKing/config.json`(Windows: `$APPDATA/AgentKing/config.json`) 이다. 앱이 처음 켜질 때 기본값으로 만들지만, 실행 파일 경로를 이 컴퓨터에 맞추려고 미리 쓴다. 앱을 아직 설치하지 않았어도 써 둔다.
+앱은 macOS의 `~/Library/Application Support`, Windows의 `%APPDATA%`, Ubuntu의 `$XDG_CONFIG_HOME`(기본값 `~/.config`) 아래에 `AgentKing/config.json`을 만듭니다. 프로젝트를 준비할 때 이 컴퓨터의 실행 파일 경로를 지정합니다.
 
 ```json
 {
   "projects": [],
   "programs": {
     "claude": "{claude 실행 파일 절대 경로}",
-    "codex": "{codex 실행 파일 절대 경로 — 없으면 /opt/homebrew/bin/codex}",
-    "zellij": "{zellij 실행 파일 절대 경로 — 없으면 /opt/homebrew/bin/zellij}"
+    "codex": "{codex 실행 파일 절대 경로(설치한 경우)}",
+    "zellij": "{zellij 실행 파일 절대 경로(설치한 경우)}"
   }
 }
 ```
 
-- 경로는 `command -v` 로 찾는다. 별칭(alias)이나 함수로 나오면 실제 실행 파일 경로를 찾아 쓴다.
+- 경로는 `command -v` 로 찾는다. 별칭(alias)이나 함수로 나오면 실제 실행 파일 경로를 찾아 쓴다. 설치하지 않은 프로그램은 항목을 생략하면 앱이 운영체제 기본값을 사용합니다.
 - Windows 에서는 역슬래시를 두 번 쓴 Windows 경로로 적는다(예: `"C:\\Users\\me\\.local\\bin\\claude.exe"`). 값이 없으면 앱은 `%USERPROFILE%\.local\bin\claude.exe` · `%APPDATA%\npm\codex.cmd` · `%LOCALAPPDATA%\Zellij\zellij.exe` 를 쓴다.
 - 빠진 칸(models · codexFlags · staggerSeconds · language)은 앱이 기본값으로 채운다.
 - 파일이 이미 있으면 `programs` 만 맞추고 나머지는 그대로 둔다.
 
-AgentKing은 Claude Code와 Codex의 설치 여부를 각각 확인합니다. 세션 카드에는 모델, effort, 컨텍스트 사용량이 표시됩니다. Codex의 컨텍스트 백분율은 자동으로 표시됩니다. Claude 터미널과 같은 백분율을 보려면 macOS와 Windows에서 Node.js로 [상태줄 스크립트](../hooks/claude-status.mjs)를 연결할 수 있습니다. Claude 설정의 `statusLine.type`을 `command`로, `statusLine.command`를 `node "claude-status.mjs의 절대 경로"`로 지정하세요. 기존 상태줄을 사용하시면 기존 명령 앞에 `node "claude-status.mjs의 절대 경로" --pipe | `를 붙이세요.
+AgentKing은 Claude Code와 Codex의 설치 여부를 각각 확인합니다. 세션 카드에는 모델, effort, 컨텍스트 사용량이 표시됩니다. Codex의 컨텍스트 백분율은 자동으로 표시됩니다. Claude 터미널과 같은 백분율을 보려면 macOS, Ubuntu, Windows에서 Node.js로 [상태줄 스크립트](../hooks/claude-status.mjs)를 연결할 수 있습니다. Claude 설정의 `statusLine.type`을 `command`로, `statusLine.command`를 `node "claude-status.mjs의 절대 경로"`로 지정하세요. 기존 상태줄을 사용하시면 기존 명령 앞에 `node "claude-status.mjs의 절대 경로" --pipe | `를 붙이세요.
 
 ## 4. 프로젝트 준비 (프로젝트마다)
 
@@ -193,7 +194,7 @@ Worker 가 종료보고를 채우고도 harness 이름에 `(종료)` 를 안 붙
 
 - 준비물 표, 설치한 것, 준비한 프로젝트, 건너뛴 것과 까닭.
 - 다음 할 일:
-  1. AgentKing 앱이 없으면 README-ko.md 「1. 앱 설치」대로 DMG 를 받아 설치한다(Windows 는 「1-W」의 설치 파일).
+  1. 앱이 없으면 README-ko.md의 macOS(1), Windows(1-W), Ubuntu Desktop(1-U) 중 해당 설치 절을 안내합니다.
   2. 첫 커밋이 없는 프로젝트는 커밋한다.
   3. 앱을 켜고, `docs/TODO.md` 에 할 일을 적고, 앱에서 **분배** 를 누른다. 자세한 흐름은 README-ko.md 「사용법」.
 
@@ -205,11 +206,12 @@ Worker 가 종료보고를 채우고도 harness 이름에 `(종료)` 를 안 붙
    - 다르면 달라진 파일과 내용을 보여 주고 덮어쓸지 묻는다. 사용자가 스킬을 고쳐 썼을 수 있다(README-ko.md 「자주 묻는 것」) — 덮어쓰면 고친 것이 사라진다고 함께 알린다.
    - Codex 링크는 `~/.claude/skills` 를 가리키므로 다시 만들지 않는다.
 3. 프로젝트의 「AI 작업 설정」 · Stop 훅이 저장소 쪽 양식과 달라졌으면 달라진 곳을 보여 주고 맞출지 묻는다.
-4. 앱은 사람이 Releases 에서 새 DMG 를 받아 바꾼다고 알린다(Windows 는 새 설치 파일을 실행). Windows 에서 스킬을 링크 대신 복사했다면 바뀐 스킬을 `~/.agents/skills/` 에 다시 복사한다.
+4. 앱은 사람이 Releases 에서 새 DMG 를 받아 바꾼다고 알린다(Windows는 새 설치 파일을 실행하고 Ubuntu는 새 .deb를 apt로 설치합니다). Windows 에서 스킬을 링크 대신 복사했다면 바뀐 스킬을 `~/.agents/skills/` 에 다시 복사한다.
 
 ## 지우기
 
 - 스킬: `~/.claude/skills/{distribute,start,check,audit}`, `~/.claude/agents/harness-reviewer.md`, (Codex) `~/.agents/skills/` 의 링크
 - 앱: `/Applications/AgentKing.app`, `~/Library/Application Support/AgentKing/`(Windows: 설정 › 앱에서 AgentKing 제거, 그다음 `%APPDATA%\AgentKing\`)
+- Ubuntu에서는 `sudo apt remove agentking`으로 앱을 제거합니다. 사용자의 `AgentKing` 설정 폴더를 지울지는 따로 확인합니다.
 - 프로젝트의 `docs/TODO.md` · `docs/harness/` · 「AI 작업 설정」 절 · Stop 훅은 그 프로젝트의 기록이라 지울지 사용자에게 묻는다.
 - 지우기 전에 지울 목록을 보여 주고 확인받는다.

@@ -5,6 +5,7 @@ import { app } from 'electron';
 import { t } from 'i18next';
 import { LANGUAGE_SETTINGS, type LanguageSetting } from '../shared/i18n';
 import type { ModelChoice } from '../shared/types';
+import { executablePath } from './cliInstalled';
 import { arr, num, obj, str, type Json } from './json';
 
 /*
@@ -51,6 +52,12 @@ const windowsPrograms = (): Config['programs'] => {
   };
 };
 
+function defaultPrograms(): Config['programs'] {
+  if (process.platform === 'win32') return windowsPrograms();
+  if (process.platform === 'linux') return { claude: 'claude', codex: 'codex', zellij: 'zellij' };
+  return { claude: `${home}/.local/bin/claude`, codex: '/opt/homebrew/bin/codex', zellij: '/opt/homebrew/bin/zellij' };
+}
+
 export const DEFAULT_CONFIG: Config = {
   language: 'auto',
   projects: [],
@@ -60,7 +67,7 @@ export const DEFAULT_CONFIG: Config = {
     { cli: 'codex', id: 'gpt-6.2-sol', label: 'Codex · GPT-6.2 Sol' },
     { cli: 'codex', id: 'gpt-6.2-astra', label: 'Codex · GPT-6.2 Astra' },
   ],
-  programs: process.platform === 'win32' ? windowsPrograms() : { claude: `${home}/.local/bin/claude`, codex: '/opt/homebrew/bin/codex', zellij: '/opt/homebrew/bin/zellij' },
+  programs: defaultPrograms(),
   codexFlags: '-c model_reasoning_effort=high',
   staggerSeconds: 3,
 };
@@ -99,14 +106,18 @@ const parseModel = (value: unknown, index: number): ModelChoice => {
 /** 빠진 칸은 기본값으로 채운다 */
 const parseConfig = (data: Json): Config => {
   const programs = obj(data.programs) ?? {};
+  const program = (key: keyof Config['programs']): string => {
+    const name = str(programs[key]) ?? DEFAULT_CONFIG.programs[key];
+    return process.platform === 'linux' ? executablePath(name) ?? name : name;
+  };
   return {
     language: parseLanguage(data.language),
     projects: 'projects' in data ? arr(data.projects).map(parseProject) : DEFAULT_CONFIG.projects,
     models: 'models' in data ? arr(data.models).map(parseModel) : DEFAULT_CONFIG.models,
     programs: {
-      claude: str(programs.claude) ?? DEFAULT_CONFIG.programs.claude,
-      codex: str(programs.codex) ?? DEFAULT_CONFIG.programs.codex,
-      zellij: str(programs.zellij) ?? DEFAULT_CONFIG.programs.zellij,
+      claude: program('claude'),
+      codex: program('codex'),
+      zellij: program('zellij'),
     },
     codexFlags: str(data.codexFlags) ?? DEFAULT_CONFIG.codexFlags,
     staggerSeconds: num(data.staggerSeconds) ?? DEFAULT_CONFIG.staggerSeconds,

@@ -94,6 +94,15 @@ const isAlive = (session: SessionFile, processes: Map<number, ProcessInfo>): boo
   const running = processes.get(session.pid);
   if (!running) return false;
   if (process.platform === 'win32') return isAliveWindows(session, running);
+  if (process.platform === 'linux' && session.procStart) {
+    try {
+      // comm(두 번째 필드)에는 공백과 ')'가 들어갈 수 있습니다. 닫는 괄호 뒤 20번째 값이 starttime입니다.
+      const stat = readFileSync(`/proc/${session.pid}/stat`, 'utf8');
+      return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] === session.procStart;
+    } catch {
+      return false;
+    }
+  }
   // procStart 없는 옛 판정의 \bclaude\b 는 Windows 의 `C:\…\claude.exe` 에도 맞는다(261210 node 로 확인)
   return session.procStart ? sameStart(running.lstart, session.procStart) : /\bclaude\b/.test(running.args);
 };
@@ -187,9 +196,14 @@ function readUsage(entry: Json, conversation: Conversation): void {
   } else if (entry.type === 'api-request' && entry.querySource === 'repl_main_thread') {
     const params = obj(entry.params);
     const model = str(params?.model);
-    if (model && status.model !== model) status.contextTokens = null;
-    status.model = model ?? status.model;
     status.effort = str(obj(params?.output_config)?.effort);
+    // 같은 모델의 다음 요청은 응답이 올 때까지 이전 컨텍스트 측정값을 사용합니다.
+    if (!model || model === status.model) {
+      conversation.statusAt = time(entry.timestamp) ?? conversation.statusAt;
+      return;
+    }
+    status.model = model;
+    status.contextTokens = null;
   } else if (entry.type === 'assistant') {
     const message = obj(entry.message);
     const model = str(message?.model);
@@ -203,6 +217,7 @@ function readUsage(entry: Json, conversation: Conversation): void {
     return;
   }
   conversation.statusAt = time(entry.timestamp) ?? conversation.statusAt;
+  conversation.contextAt = conversation.statusAt;
 }
 
 const applyAssistant = (entry: Json, at: number | null, conversation: Conversation): void => {
@@ -295,11 +310,11 @@ export class ClaudeWatcher {
       const line = claudeStatusLine(session.sessionId, session.startedAt);
       if (line) {
         limits.push(line.weekly);
-        if (line.at >= (conversation?.statusAt ?? 0)) {
+        if (line.at >= (conversation?.contextAt ?? 0)) {
           status.model = line.model ?? status.model;
-          status.effort = line.effort;
           status.contextPercent = line.contextPercent;
         }
+        if (line.at >= (conversation?.statusAt ?? 0)) status.effort = line.effort;
       }
       const asking = (conversation?.asking ?? false) || session.status === WAITING_STATUS;
 

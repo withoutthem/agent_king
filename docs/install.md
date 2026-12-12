@@ -6,7 +6,7 @@
 > A person only needs to start Claude Code in the project folder where they will use the flow and say:
 > "Clone https://github.com/withoutthem/agent_king into ~/agent_king, then install the skills and prepare this project by following docs/install.md inside it"
 >
-> The AgentKing app is installed separately by the person from the DMG (README "Install › 1. Install the app"). This document does not build the app.
+> Install the desktop app separately using the instructions for your operating system in the README.
 
 To the Claude Code doing the install:
 
@@ -23,15 +23,16 @@ Report what you found as a table.
 
 | Name | Check | If missing |
 |---|---|---|
-| OS | `uname -s` is `Darwin` (macOS), or starts with `MINGW` · `MSYS` · `CYGWIN` (Windows) | Continue on macOS or Windows 10/11 x64. Anything else (Linux, etc.) is not supported: tell the user and stop |
+| OS | Check `uname -s`. On Linux, check `/etc/os-release`, `uname -m`, `XDG_CURRENT_DESKTOP`, and `WAYLAND_DISPLAY` or `DISPLAY` | Continue on macOS, Windows 10/11 x64, or Ubuntu Desktop 24.04/26.04 LTS amd64 with a GNOME graphics session. For other Linux environments, explain the supported desktop setup. |
 | claude | `command -v claude` | Required. Point to the Claude Code install guide and stop |
-| AgentKing app | macOS: `/Applications/AgentKing.app` exists · Windows: `$LOCALAPPDATA/Programs/AgentKing/AgentKing.exe` exists | The skills run without the app. In the final report, point to README "1. Install the app" (Windows: "1-W") |
-| zellij | `command -v zellij` | macOS: suggest `brew install zellij`. Windows: version 0.44.0 or later from https://github.com/zellij-org/zellij/releases (needed for the app's launch buttons) |
+| AgentKing app | macOS: `/Applications/AgentKing.app` · Windows: `$LOCALAPPDATA/Programs/AgentKing/AgentKing.exe` · Ubuntu: `dpkg-query -W agentking` | If missing, point to the README installation section for the user’s OS. The skills also run independently. |
+| zellij | `zellij --version` | macOS: `brew install zellij`. For Ubuntu, use the Linux x86_64 build (tested with 0.46.1). Windows requires 0.44.0 or later. [zellij releases](https://github.com/zellij-org/zellij/releases) |
+| Terminal (Ubuntu) | `command -v gnome-terminal` (24.04) or `command -v ptyxis` (26.04) | If missing, offer to install the terminal for the user’s Ubuntu release with apt. |
 | Ghostty (macOS) | `/Applications/Ghostty.app` exists | Suggest `brew install --cask ghostty` (needed for the app's launch buttons) |
 | Windows Terminal (Windows) | `command -v wt.exe` | Built into Windows 11. On Windows 10, install it from the Microsoft Store (needed for the app's launch buttons) |
 | codex | `command -v codex` | Optional. If missing, skip the Codex steps |
 
-If zellij · Ghostty (Windows: Windows Terminal) are missing and the user does not want to install them, tell them the app's launch buttons (Distribute · Run Workers · Audit) will not work, but the monitoring screen and the skills will.
+If zellij or the desktop terminal is missing, session monitoring and skills still work. The app’s launch buttons need both.
 
 ## 2. Install skills · agent (global, once)
 
@@ -61,25 +62,25 @@ On Windows, `ln -s` may copy instead of linking. Copy the 4 folders into `~/.age
 
 ## 3. AgentKing config file (once)
 
-The config file is `~/Library/Application Support/AgentKing/config.json` (Windows: `$APPDATA/AgentKing/config.json`). The app creates it with defaults on first launch, but write it beforehand so the executable paths match this computer. Write it even if the app is not installed yet.
+The app creates `AgentKing/config.json` under `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, and `$XDG_CONFIG_HOME` (default `~/.config`) on Ubuntu. When preparing a project, set the executable paths for this computer.
 
 ```json
 {
   "projects": [],
   "programs": {
     "claude": "{absolute path to the claude executable}",
-    "codex": "{absolute path to the codex executable — if missing, /opt/homebrew/bin/codex}",
-    "zellij": "{absolute path to the zellij executable — if missing, /opt/homebrew/bin/zellij}"
+    "codex": "{absolute path to the codex executable if installed}",
+    "zellij": "{absolute path to the zellij executable if installed}"
   }
 }
 ```
 
-- Find paths with `command -v`. If it returns an alias or a function, find the real executable path.
+- Find paths with `command -v`. If it returns an alias or a function, find the real executable path. Omit missing programs so the app uses its platform defaults.
 - On Windows, write Windows paths with escaped backslashes (e.g. `"C:\\Users\\me\\.local\\bin\\claude.exe"`). Without a value the app uses `%USERPROFILE%\.local\bin\claude.exe` · `%APPDATA%\npm\codex.cmd` · `%LOCALAPPDATA%\Zellij\zellij.exe`.
 - The app fills missing fields (models · codexFlags · staggerSeconds · language) with defaults.
 - If the file already exists, only update `programs` and leave the rest as is.
 
-AgentKing detects Claude Code and Codex independently. Each session card shows its model, effort and context usage. Codex reports its context percentage automatically. For the same percentage as the Claude terminal, use the optional [status line script](../hooks/claude-status.mjs) with Node.js on macOS or Windows. Set Claude's `statusLine.command` to `node "absolute path to claude-status.mjs"` and its `type` to `command`. To keep an existing status line, prefix its command with `node "absolute path to claude-status.mjs" --pipe | `.
+AgentKing detects Claude Code and Codex independently. Each session card shows its model, effort and context usage. Codex reports its context percentage automatically. For the same percentage as the Claude terminal, use the optional [status line script](../hooks/claude-status.mjs) with Node.js on macOS, Ubuntu or Windows. Set Claude's `statusLine.command` to `node "absolute path to claude-status.mjs"` and its `type` to `command`. To keep an existing status line, prefix its command with `node "absolute path to claude-status.mjs" --pipe | `.
 
 ## 4. Project setup (per project)
 
@@ -191,7 +192,7 @@ Give each person their own TODO section `## {name}` and harness folder `docs/har
 
 - The requirements table, what was installed, which projects were prepared, what was skipped and why.
 - Next steps:
-  1. If the AgentKing app is missing, download and install the DMG as in README "1. Install the app" (Windows: the installer, README "1-W").
+  1. If the app is missing, point to the README installation instructions for macOS (1), Windows (1-W) or Ubuntu Desktop (1-U).
   2. Commit any project that has no first commit.
   3. Open the app, write tasks in `docs/TODO.md`, and press **Distribute** in the app. The full flow is in README "Usage".
 
@@ -203,11 +204,12 @@ Give each person their own TODO section `## {name}` and harness folder `docs/har
    - If different, show the changed files and contents and ask whether to overwrite. The user may have modified the skills (README "FAQ") — also tell them overwriting will lose those changes.
    - The Codex links point to `~/.claude/skills`, so do not recreate them.
 3. If the project's "AI work settings" (older title: "AI 작업 설정") · Stop hook differ from the repository's template, show the differences and ask whether to update them.
-4. Tell the user the app is updated by downloading the new DMG from Releases and replacing it (Windows: run the new installer). On Windows, copy the updated skills into `~/.agents/skills/` again if they were copied instead of linked.
+4. Tell the user the app is updated by downloading the new DMG from Releases and replacing it (Windows: run the new installer, Ubuntu: install the newer .deb with apt). On Windows, copy the updated skills into `~/.agents/skills/` again if they were copied instead of linked.
 
 ## Uninstall
 
 - Skills: `~/.claude/skills/{distribute,start,check,audit}`, `~/.claude/agents/harness-reviewer.md`, (Codex) the links in `~/.agents/skills/`
 - App: `/Applications/AgentKing.app`, `~/Library/Application Support/AgentKing/` (Windows: uninstall AgentKing in Settings › Apps, then `%APPDATA%\AgentKing\`)
+- Ubuntu: `sudo apt remove agentking` removes the app. Ask separately before deleting the user’s `AgentKing` config directory.
 - The project's `docs/TODO.md` · `docs/harness/` · "AI work settings" section · Stop hook are that project's records, so ask the user whether to delete them.
 - Before deleting, show the list of what will be deleted and get confirmation.
