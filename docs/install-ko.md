@@ -23,7 +23,7 @@
 
 | 이름 | 확인 | 없을 때 |
 |---|---|---|
-| OS | `uname -s` 가 `Darwin`(macOS)인지, 또는 `MINGW` · `MSYS` · `CYGWIN` 으로 시작하는지(Windows) | macOS 가 주 플랫폼이다. **Windows 는 실험적이고 실제 기기에서 확인하지 않았다** — 사용자에게 그렇게 알리고 계속한다. 그 밖(Linux 등)은 지원하지 않는다고 알리고 멈춘다 |
+| OS | `uname -s` 가 `Darwin`(macOS)인지, 또는 `MINGW` · `MSYS` · `CYGWIN` 으로 시작하는지(Windows) | macOS 또는 Windows 10/11 x64에서는 계속 진행합니다. 그 밖(Linux 등)은 지원하지 않는다고 알리고 멈춘다 |
 | claude | `command -v claude` | 필수. Claude Code 설치를 안내하고 멈춘다 |
 | AgentKing 앱 | macOS: `/Applications/AgentKing.app` 이 있는지 · Windows: `$LOCALAPPDATA/Programs/AgentKing/AgentKing.exe` 가 있는지 | 스킬은 앱 없이도 돈다. 마무리 보고에서 README-ko.md 「1. 앱 설치」(Windows 는 「1-W」)를 안내한다 |
 | zellij | `command -v zellij` | macOS: `brew install zellij` 를 제안한다. Windows: https://github.com/zellij-org/zellij/releases 에서 0.44.0 이상(앱의 띄우기 버튼에 필요) |
@@ -193,7 +193,7 @@ Worker 가 종료보고를 채우고도 harness 이름에 `(종료)` 를 안 붙
 
 - 준비물 표, 설치한 것, 준비한 프로젝트, 건너뛴 것과 까닭.
 - 다음 할 일:
-  1. AgentKing 앱이 없으면 README-ko.md 「1. 앱 설치」대로 DMG 를 받아 설치한다(Windows 는 「1-W」의 설치 파일, 실험적).
+  1. AgentKing 앱이 없으면 README-ko.md 「1. 앱 설치」대로 DMG 를 받아 설치한다(Windows 는 「1-W」의 설치 파일).
   2. 첫 커밋이 없는 프로젝트는 커밋한다.
   3. 앱을 켜고, `docs/TODO.md` 에 할 일을 적고, 앱에서 **분배** 를 누른다. 자세한 흐름은 README-ko.md 「사용법」.
 

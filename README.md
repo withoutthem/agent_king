@@ -7,10 +7,10 @@
 **Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
 [![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-arm64.dmg)
-[![Download — Windows x64 (experimental)](https://img.shields.io/badge/Download-Windows%20x64%20(experimental)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-win-x64.exe)
+[![Download — Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-win-x64.exe)
 
 [![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
-[![macOS Apple Silicon · Windows x64 (experimental)](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64%20(experimental)-555)](#install)
+[![macOS Apple Silicon · Windows x64](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64-555)](#install)
 [![License — free for personal use](https://img.shields.io/badge/license-free%20for%20personal%20use-8957e5)](#license)
 
 **English** · [한국어](README-ko.md)
@@ -43,8 +43,7 @@ This repository contains the **4 skills** that make up the flow, and **AgentKing
 > [!NOTE]
 > **macOS (Apple Silicon) is the main platform.** On macOS the app launches and monitors sessions with Ghostty · zellij · macOS automation. Linux is not supported.
 
-> [!WARNING]
-> **Windows 10/11 x64 support is experimental and has not been tested on a real Windows machine yet.** It uses Windows Terminal · zellij 0.44.0+ instead of Ghostty. Expect things to break — [issues](https://github.com/withoutthem/agent_king/issues) are welcome. See [Install the app — Windows](#1-w-install-the-app--windows-experimental).
+> **Windows 10/11 x64 is supported.** Worker sessions open in Windows Terminal with zellij 0.44.0 or later. [Windows installation](#1-w-install-the-app--windows)
 
 If AgentKing saves you time, a ⭐ **Star** at the top right of this page helps other developers find it. Thank you!
 
@@ -110,7 +109,7 @@ Press **Run Workers** once in the app and it launches all Workers at once in zel
 
 | Name | Why | Install |
 |---|---|---|
-| macOS (Apple Silicon) | Required — or Windows 10/11 x64 (experimental). No Linux | — |
+| macOS (Apple Silicon) | Required — or Windows 10/11 x64. No Linux | — |
 | [Claude Code](https://claude.com/claude-code) | Runs the skills (required) | Official guide |
 | [Codex CLI](https://github.com/openai/codex) | To run Workers with Codex too (optional) | Official guide |
 | [Ghostty](https://ghostty.org) | macOS — the app opens sessions in new Ghostty windows | `brew install --cask ghostty` |
@@ -135,10 +134,7 @@ The flow works with the skills alone, without the app. In that case, open termin
    - **Folder access** (Documents · Desktop, etc.): to read the repository's harness files.
    - **Control other apps**: clicking the card of a session running in a zellij pane (a session the app launched) brings that terminal window to the front.
 
-### 1-W. Install the app — Windows (experimental)
-
-> [!WARNING]
-> Not yet tested on a real Windows machine. Installing, monitoring and launching Workers may not work.
+### 1-W. Install the app — Windows
 
 1. Download `AgentKing-{version}-win-x64.exe` from [Releases](https://github.com/withoutthem/agent_king/releases/latest) and run it.
 2. The installer is not code-signed, so SmartScreen shows "Windows protected your PC". Press **More info › Run anyway**. You only need to do this once.

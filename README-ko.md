@@ -7,10 +7,10 @@
 **TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
 
 [![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-arm64.dmg)
-[![다운로드하기 — Windows x64 (실험적)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-d97706?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-win-x64.exe)
+[![다운로드하기 — Windows x64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.5.0/AgentKing-1.5.0-win-x64.exe)
 
 [![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
-[![macOS Apple Silicon · Windows x64 (실험적)](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64%20(%EC%8B%A4%ED%97%98%EC%A0%81)-555)](#설치)
+[![macOS Apple Silicon · Windows x64](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Windows%20x64-555)](#설치)
 [![라이선스 — 개인 사용 무료](https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-%EA%B0%9C%EC%9D%B8%20%EC%82%AC%EC%9A%A9%20%EB%AC%B4%EB%A3%8C-8957e5)](#라이선스)
 
 [English](README.md) · **한국어**
@@ -43,8 +43,7 @@ TODO 만 적으면 Claude Code · Codex Worker 여럿이 일을 나눠 개발하
 > [!NOTE]
 > **macOS(Apple Silicon) 가 주 플랫폼입니다.** macOS 에서는 Ghostty · zellij · macOS 자동화로 세션을 띄우고 감시합니다. Linux 는 지원하지 않습니다.
 
-> [!WARNING]
-> **Windows 10/11 x64 지원은 실험적이며, 아직 실제 Windows 기기에서 확인하지 않았습니다.** Ghostty 대신 Windows Terminal · zellij 0.44.0 이상을 씁니다. 동작하지 않을 수 있습니다 — [이슈](https://github.com/withoutthem/agent_king/issues)를 남겨 주세요. [앱 설치 — Windows](#1-w-앱-설치--windows-실험적) 를 보세요.
+> **Windows 10/11 x64를 정식 지원합니다.** Worker는 Windows Terminal과 zellij 0.44.0 이상에서 실행됩니다. [Windows 설치 안내](#1-w-앱-설치--windows)
 
 AgentKing 이 도움이 되셨다면 이 페이지 오른쪽 위의 ⭐ **Star** 를 눌러 주세요. 다른 개발자가 이 저장소를 찾는 데 도움이 됩니다. 감사합니다!
 
@@ -110,7 +109,7 @@ flowchart LR
 
 | 이름 | 필요한 까닭 | 설치 |
 |---|---|---|
-| macOS (Apple Silicon) | 필수 — 또는 Windows 10/11 x64(실험적). Linux 미지원 | — |
+| macOS (Apple Silicon) | 필수 — 또는 Windows 10/11 x64. Linux 미지원 | — |
 | [Claude Code](https://claude.com/claude-code) | 스킬을 돌린다(필수) | 공식 안내 |
 | [Codex CLI](https://github.com/openai/codex) | Worker 를 Codex 로도 돌릴 때(선택) | 공식 안내 |
 | [Ghostty](https://ghostty.org) | macOS — 앱이 세션을 Ghostty 새 창에 띄운다 | `brew install --cask ghostty` |
@@ -135,10 +134,7 @@ flowchart LR
    - **폴더 접근**(문서 · 데스크톱 등): 저장소의 harness 를 읽습니다.
    - **다른 앱 제어**: zellij 칸에서 도는 세션(앱이 띄운 세션)의 카드를 누르면 그 터미널 창을 앞으로 가져옵니다.
 
-### 1-W. 앱 설치 — Windows (실험적)
-
-> [!WARNING]
-> 아직 실제 Windows 기기에서 확인하지 않았습니다. 설치 · 감시 · Worker 띄우기가 동작하지 않을 수 있습니다.
+### 1-W. 앱 설치 — Windows
 
 1. [Releases](https://github.com/withoutthem/agent_king/releases/latest) 에서 `AgentKing-{버전}-win-x64.exe` 를 받아 실행합니다.
 2. 설치 파일에 서명이 없어 SmartScreen 이 「Windows의 PC 보호」를 띄웁니다. **추가 정보 › 실행** 을 누릅니다. 처음 한 번만 하면 됩니다.

@@ -23,7 +23,7 @@ Report what you found as a table.
 
 | Name | Check | If missing |
 |---|---|---|
-| OS | `uname -s` is `Darwin` (macOS), or starts with `MINGW` · `MSYS` · `CYGWIN` (Windows) | macOS is the main platform. **Windows is experimental and untested on a real machine** — tell the user so, then continue. Anything else (Linux, etc.) is not supported: tell the user and stop |
+| OS | `uname -s` is `Darwin` (macOS), or starts with `MINGW` · `MSYS` · `CYGWIN` (Windows) | Continue on macOS or Windows 10/11 x64. Anything else (Linux, etc.) is not supported: tell the user and stop |
 | claude | `command -v claude` | Required. Point to the Claude Code install guide and stop |
 | AgentKing app | macOS: `/Applications/AgentKing.app` exists · Windows: `$LOCALAPPDATA/Programs/AgentKing/AgentKing.exe` exists | The skills run without the app. In the final report, point to README "1. Install the app" (Windows: "1-W") |
 | zellij | `command -v zellij` | macOS: suggest `brew install zellij`. Windows: version 0.44.0 or later from https://github.com/zellij-org/zellij/releases (needed for the app's launch buttons) |
@@ -191,7 +191,7 @@ Give each person their own TODO section `## {name}` and harness folder `docs/har
 
 - The requirements table, what was installed, which projects were prepared, what was skipped and why.
 - Next steps:
-  1. If the AgentKing app is missing, download and install the DMG as in README "1. Install the app" (Windows: the installer, README "1-W", experimental).
+  1. If the AgentKing app is missing, download and install the DMG as in README "1. Install the app" (Windows: the installer, README "1-W").
   2. Commit any project that has no first commit.
   3. Open the app, write tasks in `docs/TODO.md`, and press **Distribute** in the app. The full flow is in README "Usage".
 
