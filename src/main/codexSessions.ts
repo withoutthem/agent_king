@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { t } from 'i18next';
 import type { AgentSession, WeeklyLimit } from '../shared/types';
-import { Conversation } from './conversation';
+import { Conversation, harnessFromPrompt } from './conversation';
 import { arr, num, obj, oneLine, str, time, type Json } from './json';
 import { JsonlTail } from './jsonlTail';
 import { samePath } from './harness';
@@ -48,6 +48,10 @@ const isCodexCli = (running: ProcessInfo | undefined): boolean => {
 /** 명령줄의 작업 폴더 인자 `-C X` · `--cd X` · `--cd=X`. X 는 큰따옴표 · 작은따옴표로 감쌀 수 있다 */
 const CD_ARG = /(?:^|\s)(?:-C\s+|--cd(?:\s+|=))("[^"]*"|'[^']*'|\S+)/;
 
+/** AgentKing이 마지막 인자로 넘긴 Worker 시작 명령입니다. */
+const workerPromptOf = (args: string): string | undefined =>
+  /(?:^|\s)["']?(\$start [A-Za-z0-9_]+Agent [^\s"']+)["']?\s*$/.exec(args)?.[1];
+
 /**
  * 명령줄에서 작업 폴더를 읽는다(Windows 전용 — lsof 가 없어 cwd 를 여기서 얻는다). 없으면 null.
  * 예: `codex.exe -C "C:\a b"` → `C:\a b`, `codex.exe --cd=C:\a` → `C:\a`
@@ -61,8 +65,9 @@ const cdArgOf = (args: string): string | null => {
 };
 
 const readFirstLine = (path: string): Json | null => {
-  const fd = openSync(path, 'r');
+  let fd: number | undefined;
   try {
+    fd = openSync(path, 'r');
     const buffer = Buffer.alloc(FIRST_LINE_LIMIT);
     const read = readSync(fd, buffer, 0, FIRST_LINE_LIMIT, 0);
     const newline = buffer.subarray(0, read).indexOf(0x0a);
@@ -71,7 +76,7 @@ const readFirstLine = (path: string): Json | null => {
   } catch {
     return null;
   } finally {
-    closeSync(fd);
+    if (fd !== undefined) closeSync(fd);
   }
 };
 
@@ -247,6 +252,9 @@ export class CodexWatcher {
       const rollout = rollouts.get(running.pid);
       const followed = rollout ? this.follow(rollout) : null;
       const state = followed?.busy ? 'busy' : 'idle';
+      // 대화 기록이 아직 없어도 시작 명령으로 카드 이름과 $check를 보낼 칸을 찾습니다.
+      const prompt = openFiles.get(running.pid)?.workerPrompt ?? workerPromptOf(running.args);
+      const harness = followed?.conversation.harness ?? harnessFromPrompt(prompt ?? '');
       sessions.push({
         id: `codex:${running.pid}`,
         kind: 'codex',
@@ -259,7 +267,7 @@ export class CodexWatcher {
         title: null,
         activity: followed ? followed.conversation.activity(state, followed.since) : { text: t('activity.waitingInput'), at: running.startedAt },
         lastPrompt: followed?.conversation.lastPrompt ?? null,
-        harness: followed?.conversation.harness ?? null,
+        harness,
         task: followed?.conversation.task ?? null,
         check: followed?.conversation.check ?? null,
         waiting: false, // 쉬는 Worker 는 monitor 가 harness 를 읽은 뒤 더한다
@@ -285,9 +293,11 @@ export class CodexWatcher {
     if (process.platform === 'win32') return this.matchRolloutsWindows(clis);
     const matched = new Map<number, string>();
 
-    // 1) 열어 둔 기록
+    // 1) Codex가 본 작업과 권한 검토 기록을 함께 열어 두므로 파일 순서에 의존하지 않습니다.
     for (const running of clis) {
-      const file = openFiles.get(running.pid)?.files.find((name) => name.startsWith(CODEX_SESSIONS_DIR) && name.endsWith('.jsonl'));
+      const file = openFiles.get(running.pid)?.files.find(
+        (name) => name.startsWith(CODEX_SESSIONS_DIR) && ROLLOUT_FILE.test(basename(name)) && this.readMeta(name) !== null,
+      );
       if (file) matched.set(running.pid, file);
     }
 
@@ -303,12 +313,11 @@ export class CodexWatcher {
     for (const meta of candidates.sort((a, b) => a.createdAt - b.createdAt)) {
       let owner: ProcessInfo | null = null;
       for (const running of unmatched) {
-        if (cwdOf(running.pid) !== meta.cwd || running.startedAt > meta.createdAt + START_SLACK_MS) continue;
-        const prompt = openFiles.get(running.pid)?.workerPrompt;
+        const cwd = cwdOf(running.pid);
+        if (!cwd || !samePath(cwd, meta.cwd) || running.startedAt > meta.createdAt + START_SLACK_MS) continue;
+        const prompt = openFiles.get(running.pid)?.workerPrompt ?? workerPromptOf(running.args);
         if (prompt) {
-          // 같은 폴더에서 동시에 뜬 Worker도 첫 명령의 Agent와 차수로 구별합니다.
-          const ref = this.follow(meta.path)?.conversation.harness;
-          if (ref && prompt === `$start ${ref.agent} ${ref.folder}`) {
+          if (this.matchesWorker(meta.path, prompt)) {
             owner = running;
             break;
           }
@@ -321,13 +330,19 @@ export class CodexWatcher {
     return matched;
   }
 
+  /** 같은 폴더에서 동시에 뜬 Worker도 첫 명령의 Agent와 차수로 구별합니다. */
+  private matchesWorker(path: string, prompt: string): boolean {
+    const ref = this.follow(path)?.conversation.harness;
+    return !!ref && prompt.normalize('NFC') === `$start ${ref.agent} ${ref.folder}`.normalize('NFC');
+  }
+
   /**
    * Windows 짝짓기 — lsof 가 없어 열어 둔 기록(1번)은 못 찾으므로 2번 규칙만 쓴다.
    * 명령줄에 -C 폴더가 있으면 기록 폴더와 견주고, 없으면 폴더 조건 없이 시작 시각만 본다.
    * 아직 짝이 없는 프로세스 중에서, 폴더가 맞는 프로세스를 먼저 고른다 — -C 없는 Codex 가 나중에 떠도 짝 없는 Worker 의 기록을 가로채지 않게.
    * 한계(설계 §3-3, macOS 와 다르다):
    * - 폴더가 맞는 Worker 가 이미 짝이 있으면 그 폴더의 뒤 기록(/new · 끝난 Codex 의 것)이 -C 없는 Codex 에 붙을 수 있다.
-   * - 같은 -C 폴더의 Worker 끼리는 시작 시각으로만 가른다 — 기록이 다음 Worker 가 뜬 뒤에 생기면 서로 바뀌어 붙는다.
+   * - 시작 명령을 알 수 없는 세션끼리는 시작 시각으로만 가릅니다.
    */
   private matchRolloutsWindows(clis: ProcessInfo[]): Map<number, string> {
     const matched = new Map<number, string>();
@@ -342,7 +357,12 @@ export class CodexWatcher {
         if (cd === null) {
           if (!guess || running.startedAt > guess.startedAt) guess = running;
         } else if (samePath(cd, meta.cwd)) {
-          // 확인 필요 W7: 기록 첫 줄 cwd 가 `\\?\C:\…` 꼴이면 samePath 가 다르다고 본다
+          const prompt = workerPromptOf(running.args);
+          if (prompt) {
+            if (!this.matchesWorker(meta.path, prompt)) continue;
+            owner = running;
+            break;
+          }
           if (!owner || running.startedAt > owner.startedAt) owner = running;
         }
       }
@@ -391,8 +411,10 @@ export class CodexWatcher {
     const payload = obj(readFirstLine(path)?.payload);
     const cwd = str(payload?.cwd);
     const createdAt = time(payload?.timestamp);
-    // codex-tui · codex_exec 처럼 CLI 가 만든 것만. 「Codex Desktop」 앱 기록은 뺀다
-    const fromCli = /^codex[-_]/.test(str(payload?.originator) ?? '');
+    // 권한 검토와 서브에이전트도 originator가 codex-tui입니다. IDE 터미널의 본 작업은 source가 vscode일 수 있습니다.
+    const auxiliary =
+      obj(payload?.source)?.subagent != null || payload?.thread_source === 'guardian_review' || payload?.thread_source === 'subagent';
+    const fromCli = !auxiliary && /^codex[-_]/.test(str(payload?.originator) ?? '');
     const meta = cwd && createdAt && fromCli ? { path, cwd, createdAt } : null;
     // 첫 줄을 쓰는 중이라 못 읽었으면 기억하지 않고 다음에 다시 읽는다
     if (meta || payload) this.metas.set(path, meta);

@@ -28,7 +28,7 @@ interface Props {
   filter: SessionFilter;
   now: number;
   onKill: (target: KillTarget) => void;
-  onSendCheck: (id: string) => void;
+  onSendCheck: (id: string) => Promise<boolean>;
   /** 카드를 눌렀을 때 — 세션이 도는 zellij 창으로 간다 */
   onFocus: (id: string) => void;
 }

@@ -101,7 +101,16 @@ export function App() {
     setResult(next);
     setResultOpen(true);
   };
-  const sendCheck = async (id: string) => showResult(await window.agentKing.sendCheck(id));
+  const sendCheck = async (id: string): Promise<boolean> => {
+    try {
+      const result = await window.agentKing.sendCheck(id);
+      showResult(result);
+      return result.ok;
+    } catch (error) {
+      showResult({ ok: false, message: t('main.checkFailed', { reason: String(error) }) });
+      return false;
+    }
+  };
   const resumeErrored = async () => {
     setResuming(true);
     showResult(await window.agentKing.resumeErrored());
@@ -208,7 +217,7 @@ export function App() {
             filter={filter}
             now={snapshot.at}
             onKill={setKillTarget}
-            onSendCheck={(id) => void sendCheck(id)}
+            onSendCheck={sendCheck}
             onFocus={(id) => void focusSession(id)}
           />
           {snapshot.providers && <WeeklyLimits providers={snapshot.providers} />}
@@ -221,7 +230,7 @@ export function App() {
               now={snapshot.at}
               onLaunch={setTarget}
               onKill={setKillTarget}
-              onSendCheck={(id) => void sendCheck(id)}
+              onSendCheck={sendCheck}
               onOpen={(path) => void open(path)}
               onCollapse={() => setHarnessOpen(false)}
             />

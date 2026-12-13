@@ -17,6 +17,11 @@ import { focusSession, resumeSessions, sendCheck } from './zellij';
 /** 감시 주기 */
 const POLL_MS = 2000;
 
+// Codex가 앱을 실행할 때 도구 출력용으로 지정한 NO_COLOR가 터미널과 Worker에 전달되지 않게 합니다.
+if (process.env.CODEX_CI === '1' && process.env.CODEX_TOOL_CALL_ID && process.env.NO_COLOR === '1') {
+  delete process.env.NO_COLOR;
+}
+
 // Windows 알림은 앱 ID 가 있어야 뜬다 — whenReady 전에 한 번. 값은 electron-builder.yml 의 appId 와 같아야 한다
 if (process.platform === 'win32') app.setAppUserModelId('local.agentking');
 
@@ -108,8 +113,9 @@ void app.whenReady().then(() => {
     return { ...result, message: t('main.killSkippedResting', { message: result.message, count: skipped }) };
   });
   ipcMain.handle('check:send', async (_event, id: unknown) => {
-    const snapshot = await monitor.take();
-    const session = snapshot.sessions.find((candidate) => candidate.id === id);
+    // 프로세스 목록에서 잠깐 빠지면 한 번 더 조회합니다. 전송 자체는 반복하지 않습니다.
+    const findSession = async () => (await monitor.take()).sessions.find((candidate) => candidate.id === id);
+    const session = (await findSession()) ?? (await findSession());
     if (!session) return { ok: false, message: t('main.sessionNotFound') };
     return sendCheck(session, loadConfig().config.programs.zellij);
   });

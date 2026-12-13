@@ -53,7 +53,7 @@ interface AgentLineProps {
   now: number;
   onStart: () => void;
   onKill: (session: AgentSession) => void;
-  onSendCheck: (id: string) => void;
+  onSendCheck: (id: string) => Promise<boolean>;
   onOpen: (path: string) => void;
 }
 
@@ -119,7 +119,7 @@ interface RoundProps {
   now: number;
   onLaunch: (target: LaunchTarget) => void;
   onKill: (target: KillTarget) => void;
-  onSendCheck: (id: string) => void;
+  onSendCheck: (id: string) => Promise<boolean>;
   onOpen: (path: string) => void;
 }
 
@@ -228,7 +228,7 @@ interface Props {
   now: number;
   onLaunch: (target: LaunchTarget) => void;
   onKill: (target: KillTarget) => void;
-  onSendCheck: (id: string) => void;
+  onSendCheck: (id: string) => Promise<boolean>;
   onOpen: (path: string) => void;
   onCollapse: () => void;
 }

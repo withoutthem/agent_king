@@ -102,7 +102,7 @@ interface Props {
   /** 종료 버튼 */
   onKill: () => void;
   /** /check 보내기 버튼 */
-  onSendCheck: () => void;
+  onSendCheck: () => Promise<boolean>;
   /** 카드를 눌렀을 때 — 세션이 도는 zellij 창으로 간다 */
   onFocus: () => void;
 }
@@ -148,6 +148,11 @@ export function SessionCard({ session, now, onKill, onSendCheck, onFocus }: Prop
     >
       <Character kind={session.kind} busy={busy} seed={session.name} size={36} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
+        {session.kind === 'codex' && session.harness && (
+          <Typography variant="body2" sx={{ fontWeight: 700, color: 'secondary.main', overflowWrap: 'anywhere' }}>
+            {session.harness.agent}
+          </Typography>
+        )}
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
           <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {session.name}
@@ -241,14 +246,14 @@ const WAIT_START_MS = 10_000;
  * check 가 도는 동안(보낸 직후 포함)은 도는 아이콘을 보이고 눌리지 않는다.
  * check 를 통과했으면 버튼 대신 ✅ 이모지를 보인다
  */
-export function SendCheckButton({ session, onClick }: { session: AgentSession; onClick: () => void }) {
+export function SendCheckButton({ session, onClick }: { session: AgentSession; onClick: () => Promise<boolean> }) {
   const { t } = useTranslation();
   // sent = 초록 체크, waiting = 보냈고 대화 기록에 잡히기를 기다리는 중
-  const [phase, setPhase] = useState<'idle' | 'sent' | 'waiting'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'sending' | 'sent' | 'waiting'>('idle');
   // checkStatus 의 「check 중」과 같은 조건 — 보고 없이 끊긴 check 로 버튼이 영영 꺼지지 않게 일하는 중일 때만
   const checking = session.check?.result === 'running' && session.state === 'busy';
   useEffect(() => {
-    if (phase === 'idle') return;
+    if (phase === 'idle' || phase === 'sending') return;
     if (phase === 'waiting' && checking) {
       setPhase('idle'); // 이제 checking 이 버튼을 막는다
       return;
@@ -256,12 +261,12 @@ export function SendCheckButton({ session, onClick }: { session: AgentSession; o
     const timer = setTimeout(() => setPhase(phase === 'sent' ? 'waiting' : 'idle'), phase === 'sent' ? SENT_SHOW_MS : WAIT_START_MS);
     return () => clearTimeout(timer);
   }, [phase, checking]);
-  const handleClick = () => {
-    setPhase('sent');
-    onClick();
+  const handleClick = async () => {
+    setPhase('sending');
+    setPhase((await onClick()) ? 'sent' : 'idle');
   };
   const sent = phase === 'sent';
-  const spinning = !sent && (checking || phase === 'waiting');
+  const spinning = !sent && (checking || phase === 'sending' || phase === 'waiting');
   const tip = !session.zellij
     ? t('card.sendCheckUnavailable')
     : spinning

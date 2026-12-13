@@ -6,9 +6,9 @@
 
 **Write a TODO, and a team of Claude Code · Codex Workers splits the work,<br>checks itself, and audits the whole round.**
 
-[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.2/AgentKing-1.6.2-arm64.dmg)
-[![Download — Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.2/AgentKing-1.6.2-win-x64.exe)
-[![Download — Ubuntu Desktop amd64](https://img.shields.io/badge/Download-Ubuntu%20Desktop%20amd64-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.2/AgentKing-1.6.2-linux-amd64.deb)
+[![Download — macOS DMG (Apple Silicon)](https://img.shields.io/badge/Download-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.3/AgentKing-1.6.3-arm64.dmg)
+[![Download — Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.3/AgentKing-1.6.3-win-x64.exe)
+[![Download — Ubuntu Desktop amd64](https://img.shields.io/badge/Download-Ubuntu%20Desktop%20amd64-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.3/AgentKing-1.6.3-linux-amd64.deb)
 
 [![Latest version](https://img.shields.io/github/v/release/withoutthem/agent_king?label=version&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon · Ubuntu Desktop amd64 · Windows x64](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%C2%B7%20Ubuntu%20Desktop%20amd64%20%C2%B7%20Windows%20x64-555)](#install)
@@ -151,7 +151,7 @@ The flow works with the skills alone, without the app. In that case, open termin
 Use a **GNOME desktop session** on Ubuntu Desktop 24.04 or 26.04 LTS (amd64).
 
 1. Download the package with the **Ubuntu Desktop amd64** button above and open a terminal in the download folder.
-2. Run `sudo apt install ./AgentKing-1.6.2-linux-amd64.deb`.
+2. Run `sudo apt install ./AgentKing-1.6.3-linux-amd64.deb`.
 3. Open **AgentKing** from the applications menu. For Distribute, Run Workers and Audit, install zellij for Linux x86_64 and check `zellij --version`. We tested with 0.46.1. [zellij releases](https://github.com/zellij-org/zellij/releases)
 
 Workers open in GNOME Terminal on 24.04 and Ptyxis on 26.04. Clicking a Worker card selects its zellij pane. Use **Alt+Tab** to switch to the terminal window.
@@ -430,7 +430,7 @@ To build on Ubuntu amd64 with Node.js 24 and npm 11, run these commands.
 ```bash
 sudo apt install build-essential python3
 npm ci
-npm run dist:linux    # dist/AgentKing-1.6.2-linux-amd64.deb
+npm run dist:linux    # dist/AgentKing-1.6.3-linux-amd64.deb
 ```
 
 - With npm versions that block install scripts, the Electron binary is not downloaded. If `node_modules/electron/dist` is missing, run `node node_modules/electron/install.js`.

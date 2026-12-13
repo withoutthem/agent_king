@@ -8,6 +8,12 @@ import { emptyStatus } from './usage';
  * 폴더는 `/` 나 `\`(Windows) 가 든 낱말만 — `$start StatusAgent 하다 말았는데 …` 처럼 뒤에 말을 붙인 경우를 폴더로 읽지 않게
  */
 const START_COMMAND = /^[/$]start\s+([A-Za-z0-9_]+Agent)(?:\s+(\S*[\\/]\S*))?/;
+
+export function harnessFromPrompt(text: string): HarnessRef | null {
+  const match = START_COMMAND.exec(text.trim());
+  return match ? { agent: match[1], folder: match[2]?.replace(/\/+$/, '') ?? null } : null;
+}
+
 /** 분배 · 검수 명령 — `/distribute 3 frontend 위주` · `/audit 261208-2차` */
 const TASK_COMMAND = /^[/$](distribute|audit)(?:\s+(.*))?$/;
 const CHECK_COMMAND = /^[/$]check\b/;
@@ -53,9 +59,7 @@ export class Conversation {
 
   /** 첫 `/start` 명령에서 맡은 harness 를 읽는다. 한 번 정해지면 바꾸지 않는다 */
   detectHarness(text: string): void {
-    if (this.harness) return;
-    const match = START_COMMAND.exec(text.trim());
-    if (match) this.harness = { agent: match[1], folder: match[2]?.replace(/\/+$/, '') ?? null };
+    this.harness ??= harnessFromPrompt(text);
   }
 
   toolStarted(id: string, text: string, at: number | null, asks = false): void {
