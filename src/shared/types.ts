@@ -12,7 +12,7 @@ export interface AgentStatus {
 }
 
 export interface WeeklyLimit {
-  remaining: number;
+  usedPercent: number;
   observedAt: number;
   resetsAt: number | null;
 }

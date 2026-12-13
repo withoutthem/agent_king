@@ -6,7 +6,8 @@ export const emptyStatus = (): AgentStatus => ({ model: null, effort: null, cont
 export function weeklyLimit(used: unknown, observedAt: number | null, resetsAt: number | null): WeeklyLimit | null {
   const percent = num(used);
   if (percent === null || percent < 0 || percent > 100 || observedAt === null || observedAt <= 0) return null;
-  return { remaining: Math.round(100 - percent), observedAt, resetsAt };
+  // 한도를 모두 쓴 경우에만 100%로 표시합니다.
+  return { usedPercent: Math.floor(percent), observedAt, resetsAt };
 }
 
 /** 같은 공급자의 여러 세션이 본 계정 한도 중 최신 관측값만 고릅니다. */

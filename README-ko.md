@@ -6,9 +6,9 @@
 
 **TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
 
-[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.1/AgentKing-1.6.1-arm64.dmg)
-[![다운로드하기 — Windows x64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.1/AgentKing-1.6.1-win-x64.exe)
-[![다운로드하기 — Ubuntu Desktop amd64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Ubuntu%20Desktop%20amd64-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.1/AgentKing-1.6.1-linux-amd64.deb)
+[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.2/AgentKing-1.6.2-arm64.dmg)
+[![다운로드하기 — Windows x64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.2/AgentKing-1.6.2-win-x64.exe)
+[![다운로드하기 — Ubuntu Desktop amd64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Ubuntu%20Desktop%20amd64-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.2/AgentKing-1.6.2-linux-amd64.deb)
 
 [![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon · Ubuntu Desktop amd64 · Windows x64](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Ubuntu%20Desktop%20amd64%20%C2%B7%20Windows%20x64-555)](#설치)
@@ -151,7 +151,7 @@ flowchart LR
 Ubuntu Desktop 24.04·26.04 LTS의 **GNOME 그래픽 세션(amd64)**에서 사용합니다.
 
 1. 위의 **Ubuntu Desktop amd64** 버튼으로 설치 파일을 받고, 다운로드한 폴더에서 터미널을 여세요.
-2. `sudo apt install ./AgentKing-1.6.1-linux-amd64.deb`를 실행하세요.
+2. `sudo apt install ./AgentKing-1.6.2-linux-amd64.deb`를 실행하세요.
 3. 앱 목록에서 **AgentKing**을 여세요. 분배·Worker 실행·검수 버튼을 사용하려면 Linux x86_64용 zellij를 설치하고 `zellij --version`으로 확인하세요. 검증에 사용한 버전은 0.46.1입니다. [zellij 릴리스](https://github.com/zellij-org/zellij/releases)
 
 Worker 창은 24.04에서 GNOME Terminal, 26.04에서 Ptyxis로 열립니다. Worker 카드를 누르면 해당 zellij 칸이 선택됩니다. **Alt+Tab**으로 터미널 창으로 전환하세요.
@@ -334,7 +334,7 @@ Worker 가 하는 일:
 | 차수 카드 | **Worker 실행** · **검수**, 진행 막대, 차수 폴더 열기 · 검수보고서 열기, **떠 있는 Worker N기 종료** |
 | Worker 줄 | 이름을 누르면 harness 파일을 연다. 상태 · /check 보내기 · 세션 종료 · (미실행이면) ▶ 실행 |
 
-세션 카드에는 모델, effort, 사용한 컨텍스트(`ctx`)가 표시됩니다. 세션 목록 아래의 **7일 잔여 한도**는 Claude와 Codex별로 한 번씩 표시됩니다. 잔여량이 50% 이하이면 주황색, 20% 이하이면 빨간색으로 바뀝니다. 각 CLI의 설치 여부와 연결 상태도 이곳에서 확인할 수 있습니다.
+세션 카드에는 모델, effort, 사용한 컨텍스트(`ctx`)가 표시됩니다. 세션 목록 아래의 **7일 한도 사용률**에는 Claude와 Codex의 사용률이 각각 표시됩니다. 한도를 쓸수록 막대가 차오르고, 모두 쓰면 100%가 됩니다. 사용률이 50%에 도달하면 주황색, 80%에 도달하면 빨간색으로 바뀝니다. 각 CLI의 설치 여부와 연결 상태도 이곳에서 확인할 수 있습니다.
 
 Claude의 `ctx`는 기본적으로 최근 요청의 입력 토큰 수입니다. 터미널과 같은 백분율과 최신 주간 한도를 받으려면 [Claude 상태줄 스크립트](hooks/claude-status.mjs)를 저장하고 Claude 설정의 `statusLine.command`를 `node "스크립트의 절대 경로"`로 지정하세요(`statusLine.type`은 `command`입니다). 기존 상태줄을 사용하시면 기존 명령 앞에 `node "스크립트의 절대 경로" --pipe | `를 붙이세요. Ubuntu와 Windows에서도 Node.js와 스크립트 경로를 같은 방식으로 지정할 수 있습니다. Codex는 세션 기록에서 자동으로 읽습니다.
 
@@ -430,7 +430,7 @@ Ubuntu amd64에서 Node.js 24와 npm 11로 빌드하려면 다음 명령을 실�
 ```bash
 sudo apt install build-essential python3
 npm ci
-npm run dist:linux    # dist/AgentKing-1.6.1-linux-amd64.deb
+npm run dist:linux    # dist/AgentKing-1.6.2-linux-amd64.deb
 ```
 
 - npm 이 설치 스크립트를 막는 버전이면 Electron 본체를 받지 못합니다. `node_modules/electron/dist` 가 없으면 `node node_modules/electron/install.js` 를 돌립니다.

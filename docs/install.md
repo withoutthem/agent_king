@@ -84,6 +84,8 @@ GPT-6.3 Astra is in the default model list. Updates preserve any saved `models` 
 
 AgentKing detects Claude Code and Codex independently. Each session card shows its model, effort and context usage. Codex reports its context percentage automatically. For the same percentage as the Claude terminal, use the optional [status line script](../hooks/claude-status.mjs) with Node.js on macOS, Ubuntu or Windows. Set Claude's `statusLine.command` to `node "absolute path to claude-status.mjs"` and its `type` to `command`. To keep an existing status line, prefix its command with `node "absolute path to claude-status.mjs" --pipe | `.
 
+The **7-day allowance used** bars for Claude and Codex fill as usage increases. A full bar means the entire allowance has been used.
+
 ## 4. Project setup (per project)
 
 Do the following for each `{project}`.

@@ -86,6 +86,8 @@ Windows 에서는 `ln -s` 가 링크 대신 복사를 할 수 있다. 그때는 
 
 AgentKing은 Claude Code와 Codex의 설치 여부를 각각 확인합니다. 세션 카드에는 모델, effort, 컨텍스트 사용량이 표시됩니다. Codex의 컨텍스트 백분율은 자동으로 표시됩니다. Claude 터미널과 같은 백분율을 보려면 macOS, Ubuntu, Windows에서 Node.js로 [상태줄 스크립트](../hooks/claude-status.mjs)를 연결할 수 있습니다. Claude 설정의 `statusLine.type`을 `command`로, `statusLine.command`를 `node "claude-status.mjs의 절대 경로"`로 지정하세요. 기존 상태줄을 사용하시면 기존 명령 앞에 `node "claude-status.mjs의 절대 경로" --pipe | `를 붙이세요.
 
+Claude와 Codex의 **7일 한도 사용률** 막대는 한도를 쓸수록 차오릅니다. 100%는 한도를 모두 썼다는 뜻입니다.
+
 ## 4. 프로젝트 준비 (프로젝트마다)
 
 `{프로젝트}` 마다 아래를 한다.

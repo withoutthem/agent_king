@@ -89,12 +89,12 @@ export const en = {
     sendCheckUnavailable: 'This session runs outside a zellij pane, so /check cannot be sent — type it in that window',
   },
   quota: {
-    title: '7-day allowance remaining',
+    title: '7-day allowance used',
     missing: 'Not installed',
     offline: 'Disconnected',
     pending: 'Waiting for usage data',
     reset: 'Resets {{time}}',
-    label: '{{provider}} 7-day allowance remaining',
+    label: '{{provider}} 7-day allowance used',
   },
   harness: {
     openHarness: 'Open harness',

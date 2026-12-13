@@ -11,8 +11,8 @@ export function WeeklyLimits({ providers }: { providers: Snapshot['providers'] }
         {(['claude', 'codex'] as const).map((kind) => {
           const { installed, connected, weekly } = providers[kind];
           const name = kind === 'claude' ? 'Claude' : 'Codex';
-          const left = weekly?.remaining;
-          const color = left === undefined ? 'text.secondary' : left <= 20 ? 'error.light' : left <= 50 ? 'warning.light' : 'success.light';
+          const used = weekly?.usedPercent;
+          const color = used === undefined ? 'text.secondary' : used >= 80 ? 'error.light' : used >= 50 ? 'warning.light' : 'success.light';
           const resetTime = weekly?.resetsAt && new Date(weekly.resetsAt).toLocaleString(i18n.language, {
             weekday: 'short', hour: '2-digit', minute: '2-digit',
           });
@@ -21,14 +21,14 @@ export function WeeklyLimits({ providers }: { providers: Snapshot['providers'] }
               <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 1 }}>
                 <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700 }}>{name}</Typography>
                 {resetTime && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('quota.reset', { time: resetTime })}</Typography>}
-                <Typography component="span" sx={{ ml: 'auto', color, fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: left === undefined ? 12 : 25, lineHeight: '30px' }}>
-                  {left === undefined ? t(!installed ? 'quota.missing' : !connected ? 'quota.offline' : 'quota.pending') : `${left}%`}
+                <Typography component="span" sx={{ ml: 'auto', color, fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: used === undefined ? 12 : 25, lineHeight: '30px' }}>
+                  {used === undefined ? t(!installed ? 'quota.missing' : !connected ? 'quota.offline' : 'quota.pending') : `${used}%`}
                 </Typography>
               </Box>
-              {left === undefined ? (
+              {used === undefined ? (
                 <Box sx={{ height: 10, borderRadius: 5, bgcolor: 'action.hover' }} />
               ) : (
-                <LinearProgress variant="determinate" value={left} aria-label={t('quota.label', { provider: name })}
+                <LinearProgress variant="determinate" value={used} aria-label={t('quota.label', { provider: name })}
                   sx={{ height: 10, borderRadius: 5, bgcolor: 'action.hover', '& .MuiLinearProgress-bar': { borderRadius: 5, bgcolor: color } }} />
               )}
             </Box>

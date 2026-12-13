@@ -88,12 +88,12 @@ export const ko: Messages = {
     sendCheckUnavailable: 'zellij 칸 밖에서 도는 세션이라 보낼 수 없습니다 — 그 창에서 직접 입력하세요',
   },
   quota: {
-    title: '7일 잔여 한도',
+    title: '7일 한도 사용률',
     missing: '설치되지 않음',
     offline: '연결되지 않음',
     pending: '한도 정보 대기 중',
     reset: '{{time}} 초기화',
-    label: '{{provider}} 7일 잔여 한도',
+    label: '{{provider}} 7일 한도 사용률',
   },
   harness: {
     openHarness: 'harness 열기',
