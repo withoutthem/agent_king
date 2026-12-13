@@ -218,7 +218,9 @@ export async function sendCheck(session: AgentSession, zellij: string): Promise<
     if (!pane) return fail(t('main.checkNoPane', { name: session.name, zellij: session.zellij }));
 
     const command = session.kind === 'codex' ? '$check' : '/check';
-    await typeInto(zellij, session.zellij, pane, command);
+    // Codex에서 $check 뒤에 공백을 넣어야 Enter가 스킬 자동완성 대신 명령을 제출합니다.
+    const input = session.kind === 'codex' ? `${command} ` : command;
+    await typeInto(zellij, session.zellij, pane, input);
     return { ok: true, message: t('main.checkSent', { name: session.harness?.agent ?? session.name, command }) };
   } catch (error) {
     return fail(t('main.checkFailed', { reason: (error as Error).message }));
