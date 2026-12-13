@@ -64,6 +64,7 @@ export const DEFAULT_CONFIG: Config = {
   models: [
     { cli: 'claude', id: 'claude-opus-5-5', label: 'Claude · Opus 5.5' },
     { cli: 'claude', id: 'claude-fable-5-2', label: 'Claude · Fable 5.2' },
+    { cli: 'codex', id: 'gpt-6.3-astra', label: 'Codex · GPT-6.3 Astra' },
     { cli: 'codex', id: 'gpt-6.2-sol', label: 'Codex · GPT-6.2 Sol' },
     { cli: 'codex', id: 'gpt-6.2-astra', label: 'Codex · GPT-6.2 Astra' },
   ],

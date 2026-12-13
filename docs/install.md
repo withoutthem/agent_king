@@ -80,6 +80,8 @@ The app creates `AgentKing/config.json` under `~/Library/Application Support` on
 - The app fills missing fields (models · codexFlags · staggerSeconds · language) with defaults.
 - If the file already exists, only update `programs` and leave the rest as is.
 
+GPT-6.3 Astra is in the default model list. Updates preserve any saved `models` list. To add Astra to a saved list, copy its entry from the [configuration example](../README.md#config-file).
+
 AgentKing detects Claude Code and Codex independently. Each session card shows its model, effort and context usage. Codex reports its context percentage automatically. For the same percentage as the Claude terminal, use the optional [status line script](../hooks/claude-status.mjs) with Node.js on macOS, Ubuntu or Windows. Set Claude's `statusLine.command` to `node "absolute path to claude-status.mjs"` and its `type` to `command`. To keep an existing status line, prefix its command with `node "absolute path to claude-status.mjs" --pipe | `.
 
 ## 4. Project setup (per project)
