@@ -2,7 +2,7 @@
   "name": "agentking",
   "productName": "AgentKing",
   "desktopName": "agentking.desktop",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "private": true,
   "homepage": "https://github.com/withoutthem/agent_king",
   "description": "Watch Claude Code · Codex sessions and run the harness flow (distribute · Workers · audit) from one screen",

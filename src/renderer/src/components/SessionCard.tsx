@@ -291,8 +291,12 @@ export function SendCheckButton({ session, onClick }: { session: AgentSession; o
           disabled={!session.zellij || phase !== 'idle' || checking}
           onClick={handleClick}
           sx={{
-            p: '1px',
+            // 누를 자리를 넓히고 테두리로 버튼임을 드러낸다 — 테두리는 글자색(꺼지면 회색)을 따른다
+            p: '2px',
+            border: '1px solid currentColor',
+            borderRadius: 1,
             color: sent ? 'success.main' : 'info.main',
+            '&:hover': { bgcolor: 'action.selected' },
             ...(sent && { animation: `${ringOut} 0.6s ease-out` }),
           }}
         >
