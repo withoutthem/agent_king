@@ -4,16 +4,13 @@ import type { AgentKind } from '../../../shared/types';
 
 /*
  * 세션 캐릭터 — Claude 는 동그란 젤리, Codex 는 네모 로봇. 색은 세션 이름으로 정한다(같은 세션은 늘 같은 색).
- * 일하는 중: 통통 튀고 눈을 굴리며 머리 위 톱니가 돈다. 쉬는 중: 눈을 감고 천천히 숨 쉬며 z 가 떠오른다.
+ * 일하는 중: 통통 튀고 눈을 굴리며 머리 위 톱니가 돈다. 쉬는 중: 눈을 감고 z 를 띄운 멈춘 그림.
+ * 쉬는 카드는 움직이지 않는다 — SVG 안쪽 애니메이션은 매 프레임 메인 스레드가 다시 그려서, 세션이 많으면 CPU 를 크게 쓴다.
  */
 
 const bounce = keyframes`
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
-`;
-const breathe = keyframes`
-  0%, 100% { transform: scale(1, 1); }
-  50% { transform: scale(1.03, 0.97); }
 `;
 const look = keyframes`
   0%, 40% { transform: translateX(0); }
@@ -22,11 +19,6 @@ const look = keyframes`
 `;
 const spin = keyframes`
   to { transform: rotate(360deg); }
-`;
-const floatUp = keyframes`
-  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
-  25% { opacity: 1; }
-  100% { opacity: 0; transform: translate(7px, -16px) scale(1.1); }
 `;
 
 /** 이름 → 색상환 각도 */
@@ -74,12 +66,10 @@ export function Character({ kind, busy, seed, size = 76 }: Props) {
         '& .body': {
           transformBox: 'fill-box',
           transformOrigin: 'center bottom',
-          animation: busy ? `${bounce} 0.8s ease-in-out infinite` : `${breathe} 3.2s ease-in-out infinite`,
+          animation: busy ? `${bounce} 0.8s ease-in-out infinite` : 'none',
         },
         '& .pupils': { animation: `${look} 2.6s ease-in-out infinite` },
         '& .gear': { transformBox: 'fill-box', transformOrigin: 'center', animation: `${spin} 1.4s linear infinite` },
-        '& .z': { animation: `${floatUp} 2.8s ease-in infinite`, opacity: 0 },
-        '& .z.late': { animationDelay: '1.4s' },
       }}
     >
       <svg viewBox="0 0 80 80" width={size} height={size} aria-hidden>
@@ -110,10 +100,10 @@ export function Character({ kind, busy, seed, size = 76 }: Props) {
           </g>
         ) : (
           <g fill="#9da7b3" fontSize="11" fontWeight="700" fontFamily="sans-serif">
-            <text className="z" x="60" y="22">
+            <text x="60" y="22" opacity="0.6">
               z
             </text>
-            <text className="z late" x="64" y="16">
+            <text x="66" y="13" opacity="0.9">
               z
             </text>
           </g>
