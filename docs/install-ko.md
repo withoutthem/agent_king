@@ -82,7 +82,7 @@ Windows 에서는 `ln -s` 가 링크 대신 복사를 할 수 있다. 그때는 
 - 빠진 칸(models · codexFlags · staggerSeconds · language)은 앱이 기본값으로 채운다.
 - 파일이 이미 있으면 `programs` 만 맞추고 나머지는 그대로 둔다.
 
-기본 모델 목록에 GPT-6.3 Astra가 포함됩니다. 업데이트해도 저장된 `models` 목록은 유지됩니다. 기존 목록에 Astra를 추가하려면 [설정 파일 예시](../README-ko.md#설정-파일)에서 해당 항목을 복사하세요.
+사용자가 모델 목록을 직접 정하려는 경우가 아니면 `models` 는 적지 않습니다. 없으면 앱의 기본 목록을 쓰고, 앱을 업데이트하면 새 모델이 바로 보입니다. 사용자가 직접 적은 `models` 목록은 업데이트해도 그대로 유지되므로 새 모델도 직접 추가해야 합니다([설정 파일](../README-ko.md#설정-파일) 참고).
 
 AgentKing은 Claude Code와 Codex의 설치 여부를 각각 확인합니다. 세션 카드에는 모델, effort, 컨텍스트 사용량이 표시됩니다. Codex의 컨텍스트 백분율은 자동으로 표시됩니다. Claude 터미널과 같은 백분율을 보려면 macOS, Ubuntu, Windows에서 Node.js로 [상태줄 스크립트](../hooks/claude-status.mjs)를 연결할 수 있습니다. Claude 설정의 `statusLine.type`을 `command`로, `statusLine.command`를 `node "claude-status.mjs의 절대 경로"`로 지정하세요. 기존 상태줄을 사용하시면 기존 명령 앞에 `node "claude-status.mjs의 절대 경로" --pipe | `를 붙이세요.
 

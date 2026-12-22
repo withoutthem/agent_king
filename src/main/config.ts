@@ -73,7 +73,41 @@ export const DEFAULT_CONFIG: Config = {
   staggerSeconds: 3,
 };
 
+/**
+ * 1.6.7 까지 설정 파일에 적어 두던 기본 모델 목록들. 이제는 적지 않으므로 더 늘어나지 않는다.
+ * 적힌 글자와 그대로 비교하므로 칸 순서(cli · id · label)를 바꾸지 않는다.
+ */
+const SAVED_DEFAULT_MODELS: ModelChoice[][] = [
+  // 1.0.0 ~ 1.6.0
+  [
+    { cli: 'claude', id: 'claude-opus-5-5', label: 'Claude · Opus 5.5' },
+    { cli: 'claude', id: 'claude-fable-5-2', label: 'Claude · Fable 5.2' },
+    { cli: 'codex', id: 'gpt-6.2-sol', label: 'Codex · GPT-6.2 Sol' },
+    { cli: 'codex', id: 'gpt-6.2-astra', label: 'Codex · GPT-6.2 Astra' },
+  ],
+  // 1.6.1 ~ 1.6.6
+  [
+    { cli: 'claude', id: 'claude-opus-5-5', label: 'Claude · Opus 5.5' },
+    { cli: 'claude', id: 'claude-fable-5-2', label: 'Claude · Fable 5.2' },
+    { cli: 'codex', id: 'gpt-6.3-astra', label: 'Codex · GPT-6.3 Astra' },
+    { cli: 'codex', id: 'gpt-6.2-sol', label: 'Codex · GPT-6.2 Sol' },
+    { cli: 'codex', id: 'gpt-6.2-astra', label: 'Codex · GPT-6.2 Astra' },
+  ],
+  // 1.6.7
+  [
+    { cli: 'claude', id: 'claude-opus-5-6', label: 'Claude · Opus 5.6' },
+    { cli: 'claude', id: 'claude-fable-5-2', label: 'Claude · Fable 5.2' },
+    { cli: 'codex', id: 'gpt-6.3-astra', label: 'Codex · GPT-6.3 Astra' },
+    { cli: 'codex', id: 'gpt-6.2-sol', label: 'Codex · GPT-6.2 Sol' },
+    { cli: 'codex', id: 'gpt-6.2-astra', label: 'Codex · GPT-6.2 Astra' },
+  ],
+];
+
 export const configPath = (): string => join(app.getPath('userData'), 'config.json');
+
+/** models 칸을 빼고 저장한다 — 칸이 없으면 앱의 기본 목록을 쓰므로, 앱을 업데이트하면 새 모델이 바로 보인다 */
+const writeWithoutModels = (path: string, data: object): void =>
+  writeFileSync(path, `${JSON.stringify({ ...data, models: undefined }, null, 2)}\n`);
 
 const need = <T>(value: T | null, what: string): T => {
   if (value === null) throw new Error(t('main.configInvalid', { what }));
@@ -141,12 +175,26 @@ export function saveLanguage(setting: LanguageSetting): string | null {
   }
 }
 
+/** 앱을 켤 때 한 번 — 예전 버전이 적어 둔 기본 모델 목록이 그대로면 그 칸만 지운다. 사용자가 고친 목록은 두고, 못 읽는 파일도 건드리지 않는다 */
+export function dropSavedDefaultModels(): void {
+  const path = configPath();
+  if (!existsSync(path)) return;
+  try {
+    const data = obj(JSON.parse(readFileSync(path, 'utf8')));
+    if (!data) return;
+    const saved = JSON.stringify(data.models);
+    if (SAVED_DEFAULT_MODELS.some((models) => JSON.stringify(models) === saved)) writeWithoutModels(path, data);
+  } catch (error) {
+    console.error('[config]', error);
+  }
+}
+
 /** 설정을 읽는다. 파일이 없으면 기본값으로 만들고, 틀렸으면 기본값과 그 까닭을 돌려준다 */
 export function loadConfig(): { config: Config; error: string | null } {
   const path = configPath();
   if (!existsSync(path)) {
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, `${JSON.stringify(DEFAULT_CONFIG, null, 2)}\n`);
+    writeWithoutModels(path, DEFAULT_CONFIG);
     return { config: DEFAULT_CONFIG, error: null };
   }
   try {

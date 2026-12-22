@@ -6,7 +6,7 @@ import { t } from 'i18next';
 import { isResting } from '../shared/session';
 import type { LaunchRequest, Snapshot } from '../shared/types';
 import { LANGUAGE_SETTINGS } from '../shared/i18n';
-import { configPath, loadConfig, saveLanguage } from './config';
+import { configPath, dropSavedDefaultModels, loadConfig, saveLanguage } from './config';
 import { killSessions } from './killer';
 import { launch } from './launcher';
 import { Monitor } from './monitor';
@@ -94,6 +94,7 @@ async function poll(): Promise<void> {
 
 void app.whenReady().then(() => {
   applyBranding();
+  dropSavedDefaultModels();
   ipcMain.handle('snapshot:latest', () => latest);
   ipcMain.handle('launch', async (_event, request: LaunchRequest) => {
     // 방금 상태로 판단한다 — 그사이 떠 있게 된 Worker 를 또 띄우지 않게
