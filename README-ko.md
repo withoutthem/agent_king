@@ -6,9 +6,9 @@
 
 **TODO 만 적으면 Claude Code · Codex Worker 여럿이 나눠 개발하고,<br>스스로 검사하고, 차수 전체를 검수합니다.**
 
-[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.8/AgentKing-1.6.8-arm64.dmg)
-[![다운로드하기 — Windows x64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.8/AgentKing-1.6.8-win-x64.exe)
-[![다운로드하기 — Ubuntu Desktop amd64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Ubuntu%20Desktop%20amd64-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.8/AgentKing-1.6.8-linux-amd64.deb)
+[![다운로드하기 — macOS DMG (Apple Silicon)](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-macOS%20DMG%20(Apple%20Silicon)-2ea44f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.9/AgentKing-1.6.9-arm64.dmg)
+[![다운로드하기 — Windows x64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.9/AgentKing-1.6.9-win-x64.exe)
+[![다운로드하기 — Ubuntu Desktop amd64](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C%ED%95%98%EA%B8%B0-Ubuntu%20Desktop%20amd64-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/withoutthem/agent_king/releases/download/v1.6.9/AgentKing-1.6.9-linux-amd64.deb)
 
 [![최신 버전](https://img.shields.io/github/v/release/withoutthem/agent_king?label=%EB%B2%84%EC%A0%84&color=2f81f7)](https://github.com/withoutthem/agent_king/releases)
 [![macOS Apple Silicon · Ubuntu Desktop amd64 · Windows x64](https://img.shields.io/badge/%ED%94%8C%EB%9E%AB%ED%8F%BC-macOS%20Apple%20Silicon%20%C2%B7%20Ubuntu%20Desktop%20amd64%20%C2%B7%20Windows%20x64-555)](#설치)
@@ -80,7 +80,7 @@ flowchart LR
 
 ![AgentKing 실제 화면(프로젝트 이름 · 경로는 가림) — Worker 9기가 한 차수를 동시에 구현하는 중. 왼쪽은 떠 있는 세션, 오른쪽은 harness 흐름](docs/images/app-live-ko.png)
 
-앱에서 **Worker 실행** 을 한 번 누르면 터미널 창에 zellij 칸을 나눠 Worker 를 한꺼번에 띄웁니다. 칸마다 Claude Code Worker 하나가 자기 harness 대로 구현하고 검사합니다. 창 하나에 8칸까지 들어가고, 넘치면 새 창이 열립니다.
+앱에서 **Worker 실행** 을 한 번 누르면 터미널 창에 zellij 칸을 나눠 Worker 를 한꺼번에 띄웁니다. 칸마다 Claude Code Worker 하나가 자기 harness 대로 구현하고 검사합니다. 창 하나에 10칸까지 들어가고, 넘치면 새 창이 열립니다.
 
 ![앱이 띄운 Worker 창(코드는 모자이크) — 왼쪽 창에 8칸, 오른쪽 창에 9번째 Worker](docs/images/workers-live.png)
 
@@ -151,7 +151,7 @@ flowchart LR
 Ubuntu Desktop 24.04·26.04 LTS의 **GNOME 그래픽 세션(amd64)**에서 사용합니다.
 
 1. 위의 **Ubuntu Desktop amd64** 버튼으로 설치 파일을 받고, 다운로드한 폴더에서 터미널을 여세요.
-2. `sudo apt install ./AgentKing-1.6.8-linux-amd64.deb`를 실행하세요.
+2. `sudo apt install ./AgentKing-1.6.9-linux-amd64.deb`를 실행하세요.
 3. 앱 목록에서 **AgentKing**을 여세요. 분배·Worker 실행·검수 버튼을 사용하려면 Linux x86_64용 zellij를 설치하고 `zellij --version`으로 확인하세요. 검증에 사용한 버전은 0.46.1입니다. [zellij 릴리스](https://github.com/zellij-org/zellij/releases)
 
 Worker 창은 24.04에서 GNOME Terminal, 26.04에서 Ptyxis로 열립니다. Worker 카드를 누르면 해당 zellij 칸이 선택됩니다. **Alt+Tab**으로 터미널 창으로 전환하세요.
@@ -267,7 +267,7 @@ harness 한 장에 들어 있는 것:
 |---|---|
 | 차수 카드의 **Worker 실행 N** — 아직 안 끝났고 떠 있지 않은 Worker 를 모두 띄운다. **미실행** Worker 줄의 ▶ 는 그 Worker 하나만 띄운다 | Worker 마다 저장소 폴더에서 `claude` → `/start SearchAgent docs/harness/261209-1차` |
 
-- 앱은 새 터미널 창 하나에 zellij 칸을 8개까지 열고, 칸마다 3초 간격으로 띄웁니다.
+- 앱은 새 터미널 창 하나에 zellij 칸을 10개까지 열고, 칸마다 3초 간격으로 띄웁니다.
 - 모델에서 Codex 를 고르면 `$start` 로 띄웁니다.
 
 Worker 가 하는 일:
@@ -425,7 +425,7 @@ Ubuntu amd64에서 Node.js 24와 npm 11로 빌드하려면 다음 명령을 실�
 ```bash
 sudo apt install build-essential python3
 npm ci
-npm run dist:linux    # dist/AgentKing-1.6.8-linux-amd64.deb
+npm run dist:linux    # dist/AgentKing-1.6.9-linux-amd64.deb
 ```
 
 - npm 이 설치 스크립트를 막는 버전이면 Electron 본체를 받지 못합니다. `node_modules/electron/dist` 가 없으면 `node node_modules/electron/install.js` 를 돌립니다.

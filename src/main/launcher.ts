@@ -11,7 +11,7 @@ import { executablePath } from './cliInstalled';
 /*
  * Ghostty 새 창에서 zellij 레이아웃으로 에이전트를 띄운다.
  * - pane 마다 저장소 폴더에서 `sleep {간격}; {명령}; exec zsh` 를 돌린다(끝나도 셸로 남는다).
- * - 창 하나 = 최대 8칸(4열 × 2행). 2칸이면 좌우로 나눈다.
+ * - 창 하나 = 최대 10칸(5열 × 2행). 2칸이면 좌우로 나눈다.
  * - 레이아웃 파일은 임시 폴더에 띄울 때마다 새 이름으로 쓴다(이미 떠 있는 창의 레이아웃 파일과 겹치지 않게).
  * - Windows 는 Ghostty 대신 Windows Terminal 창, zsh 대신 powershell.exe 칸이다(…Windows 함수).
  */
@@ -20,7 +20,7 @@ const run = promisify(execFile);
 
 const LAYOUT_DIR = join(tmpdir(), 'agentking');
 let linuxLayoutDir: string | undefined;
-const PANES_PER_WINDOW = 8;
+const PANES_PER_WINDOW = 10;
 
 const AGENT_NAME = /^[A-Za-z0-9_]+Agent$/;
 /** 분배 의도 글자 수 한도 — 명령 한 줄에 들어간다 */
@@ -166,7 +166,7 @@ async function openLinuxTerminal(zellij: string, cwd: string, session: string, l
 }
 
 /**
- * pane 들을 8칸씩 나눠 창마다 레이아웃을 쓰고 Ghostty 창을 연다. 연 창 수를 돌려준다.
+ * pane 들을 10칸씩 나눠 창마다 레이아웃을 쓰고 Ghostty 창을 연다. 연 창 수를 돌려준다.
  * 세션 이름은 짧아야 한다 — macOS 는 zellij 소켓 경로(소켓 폴더 + 세션 이름)를 104바이트 미만으로 막는다.
  * 이 Mac 은 소켓 폴더가 79자라 이름은 24자까지다. 예: ak-start-1209132524-1 (21자)
  */
