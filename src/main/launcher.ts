@@ -187,16 +187,17 @@ const openPanes = async (config: Config, cwd: string, panes: Pane[], label: stri
     windows.push({ session, layout });
   }
 
-  // 빈칸 검사는 Ghostty --command 때문이라 Windows 에서는 하지 않는다 — 확인 필요 W1
+  // 빈칸 검사는 Ghostty --initial-command 때문이라 Windows 에서는 하지 않는다 — 확인 필요 W1
   if (process.platform === 'win32') return openWindowsTerminals(config, cwd, windows);
   for (const { session, layout } of windows) {
     if (process.platform === 'linux') {
       await openLinuxTerminal(config.programs.zellij, cwd, session, layout);
       continue;
     }
-    // --command 는 Ghostty 가 셸로 돌린다 — 경로에 빈칸이 없어야 한다(임시 폴더 · zellij 경로)
+    // --initial-command 는 첫 창에만 쓰인다. --command 로 주면 New Window 도 같은 세션을 또 만들려다 실패한다
+    // Ghostty 가 셸로 돌린다 — 경로에 빈칸이 없어야 한다(임시 폴더 · zellij 경로)
     if (/\s/.test(layout) || /\s/.test(config.programs.zellij)) throw new Error(t('main.pathHasSpace'));
-    await run('/usr/bin/open', ['-na', 'Ghostty.app', '--args', `--working-directory=${cwd}`, `--command=${config.programs.zellij} -s ${session} -n ${layout}`]);
+    await run('/usr/bin/open', ['-na', 'Ghostty.app', '--args', `--working-directory=${cwd}`, `--initial-command=${config.programs.zellij} -s ${session} -n ${layout}`]);
   }
   return windows.length;
 };
