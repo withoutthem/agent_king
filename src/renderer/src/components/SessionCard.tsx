@@ -29,14 +29,17 @@ interface RowProps {
   strongColor?: string;
 }
 
-/** 카드 한 줄 — 아이콘 · 값. 잘린 값은 마우스를 올리면 다 보인다 */
+/**
+ * 카드 한 줄 — 아이콘 · 값. 잘린 값은 마우스를 올리면 다 보인다.
+ * 툴팁이 아랫줄의 /check 버튼을 가리지 않게 위로 띄우고, 겹쳐도 클릭이 통과하게 한다(disableInteractive)
+ */
 function Row({ icon, label, text, meta, end, twoLines = false, strongColor }: RowProps) {
   return (
     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'flex-start', mt: 0.25 }}>
-      <Tooltip title={label} placement="left">
+      <Tooltip title={label} placement="left" disableInteractive>
         <Box sx={{ color: 'text.secondary', display: 'flex', pt: '2px', '& svg': { fontSize: 13 } }}>{icon}</Box>
       </Tooltip>
-      <Tooltip title={text} placement="bottom-start" enterDelay={400}>
+      <Tooltip title={text} placement="top-start" enterDelay={400} disableInteractive>
         <Typography
           variant="body2"
           sx={{
@@ -283,7 +286,7 @@ export function SendCheckButton({ session, onClick }: { session: AgentSession; o
     );
   }
   return (
-    <Tooltip title={tip}>
+    <Tooltip title={tip} disableInteractive>
       {/* 꺼진 버튼에도 설명이 뜨게 span 으로 감싼다 */}
       <span>
         <IconButton
